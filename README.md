@@ -59,9 +59,11 @@ refuses to run without that list.
 
 ## Licence
 
-Not chosen yet. Until one is added, all rights are reserved. The bundled fonts
-(Space Grotesk and Space Mono) carry their own SIL Open Font Licence, included
-beside them.
+GNU General Public Licence, version 3 or later. See [LICENSE](LICENSE).
+
+The bundled fonts, Space Grotesk and Space Mono, carry their own SIL Open Font
+Licence, included beside them in
+[packages/core/assets/fonts](packages/core/assets/fonts).
 
 ## Status
 

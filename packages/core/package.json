@@ -2,6 +2,7 @@
   "name": "@retroprism/launcher-core",
   "version": "0.1.0",
   "description": "The window, the bridge and the interface a RetroPrism launcher is built from",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "exports": {
     ".": {
