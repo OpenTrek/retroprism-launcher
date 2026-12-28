@@ -23,7 +23,7 @@
   "about_dominion-wars": "The Starfleet and Dominion campaigns, with the original x86 simulation and high definition rendering.",
   "about_star-trek-legacy": "An experimental profile: the original campaign and skirmishes, still being tested.",
   "option_dev": "Development session",
-  "option_hd_help": "Every HD effect and the highest hull detail. Builds its own materials from your disc: around 900 MB and several minutes the first time.",
+  "option_hd_help": "Every HD effect and the highest hull detail. Builds textures from your own disc: about 1.7 GB and several minutes the first time.",
   "option_legacy-fleet_help": "Replaces the hulls with the models imported from Star Trek: Legacy. That game has to be prepared first.",
   "option_gl33_help": "Draws with OpenGL 3.3 instead of 4.6, for machines with older drivers.",
   "option_dev_help": "Opens the mission panel with F4 to start any campaign mission. Its saved games are kept apart from yours.",
@@ -51,6 +51,7 @@
   "buildHd": "Build HD",
   "manage": "Manage",
   "nativeManageHelp": "Choose the disc and how the game starts. Your saved games are kept.",
-  "previousAvailable": "The prepared game is still available.",
-  "repair": "Build again"
+  "previousAvailable": "The game is ready. You can cancel and play now: anything missing uses the original textures.",
+  "repair": "Build again",
+  "buildingHd": "Building HD textures"
 }

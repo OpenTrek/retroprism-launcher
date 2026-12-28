@@ -5,7 +5,7 @@ export type Stage = 'queued' | 'downloading' | 'paused' | 'verifying' | 'install
 export interface NativeFolderInfo { folder: string; availableBytes: string; }
 export interface Game { id: GameId; name: string; displayTitle?: string; series?: string; edition?: string; descriptionKey?: string; requirementsKey?: string; cover: string; backdrop: string; totalBytes: number; version: string; platforms: string[]; }
 export interface Installation { gameId: GameId; version: string; folder: string; }
-export interface Operation { id: string; gameId: GameId; type: 'install' | 'update' | 'repair'; stage: Stage; progress: number; downloadedBytes: number; totalBytes: number; speed: number; processedBytes?: number; phaseTotalBytes?: number; indeterminate?: boolean; actions?: ('pause' | 'resume' | 'retry' | 'cancel')[]; error?: string; }
+export interface Operation { id: string; gameId: GameId; type: 'install' | 'update' | 'repair'; stage: Stage; progress: number; downloadedBytes: number; totalBytes: number; speed: number; processedBytes?: number; phaseTotalBytes?: number; indeterminate?: boolean; /** A more precise name for this stage, as a text key. */ stageKey?: string; actions?: ('pause' | 'resume' | 'retry' | 'cancel')[]; error?: string; }
 export interface HistoryEntry { gameId: GameId; type: Operation['type'] | 'uninstall'; completedAt: number; }
 export interface LibrarySnapshot {
   operationsMode?: 'native' | 'demo';

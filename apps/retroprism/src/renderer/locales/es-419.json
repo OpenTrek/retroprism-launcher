@@ -23,7 +23,7 @@
   "about_dominion-wars": "La campaña de la Flota Estelar y del Dominio, con la simulación original x86 y el render en alta definición.",
   "about_star-trek-legacy": "Perfil experimental: la campaña original y las escaramuzas, todavía en pruebas.",
   "option_dev": "Sesión de desarrollo",
-  "option_hd_help": "Todos los efectos HD y el máximo detalle de casco. Construye materiales propios desde tu disco: cerca de 900 MB y varios minutos la primera vez.",
+  "option_hd_help": "Todos los efectos HD y el máximo detalle de casco. Construye texturas desde tu disco: unos 1,7 GB y varios minutos la primera vez.",
   "option_legacy-fleet_help": "Reemplaza los cascos con los modelos importados de Star Trek: Legacy. Necesita ese juego preparado.",
   "option_gl33_help": "Dibuja con OpenGL 3.3 en vez de 4.6, para equipos con controladores más viejos.",
   "option_dev_help": "Abre el panel de misiones con F4 para empezar cualquier misión de campaña. Guarda las partidas aparte de las tuyas.",
@@ -51,6 +51,7 @@
   "buildHd": "Construir HD",
   "manage": "Administrar",
   "nativeManageHelp": "Elegí el disco y cómo querés que arranque. Tus partidas se conservan.",
-  "previousAvailable": "El juego ya preparado sigue disponible.",
-  "repair": "Volver a construir"
+  "previousAvailable": "El juego ya está listo. Podés cancelar y jugar ahora: lo que falte usará las texturas originales.",
+  "repair": "Volver a construir",
+  "buildingHd": "Construyendo texturas HD"
 }

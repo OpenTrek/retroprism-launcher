@@ -36,7 +36,8 @@ function shown({ id, operation, status, disc }: RuntimeGame): ShownOperation[] {
   return [{
     id: `prepare-${id}`, gameId: id, type: status.installed ? 'update' : 'install',
     stage: operation.error ? 'error' : operation.stage === 'verify' ? 'verifying' : 'installing',
-    progress: operation.progress, indeterminate: !operation.error && !['verify', 'extract'].includes(operation.stage),
+    progress: operation.progress, indeterminate: !operation.error && !['verify', 'extract', 'bake'].includes(operation.stage),
+    ...(operation.stage === 'bake' && !operation.error ? { stageKey: 'buildingHd' } : {}),
     downloadedBytes: done, totalBytes: measured, speed: 0, error: operation.error,
     actions: operation.error ? ['retry', 'cancel'] : ['cancel'],
   }];

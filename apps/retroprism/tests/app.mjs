@@ -5,12 +5,13 @@
  *     --prepare ID          prepare from RETROPRISM_DISC
  *     --prepare ID --expect-refusal   the disc is wrong: check the way back
  *     --app FILE            test a packaged launcher instead of this build
+ *     --prepare ID --cancel-hd         stop while the HD textures are built, then play
  *     --play ID             start and close the game and its viewer
  *
  * With no runtime the launcher must still open and say what is missing.
  */
 import { _electron as electron } from 'playwright';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -23,7 +24,7 @@ if (preparing) {
   // The picker is a native dialog, so the choice is stored as the launcher would store it.
   if (!process.env.RETROPRISM_DISC) throw new Error('Set RETROPRISM_DISC to the disc image to prepare from');
   mkdirSync(join(data, 'state'), { recursive: true, mode: 0o700 });
-  writeFileSync(join(data, 'state', 'settings.v1.json'), JSON.stringify({ discs: { [preparing]: process.env.RETROPRISM_DISC }, options: {}, schema: 1 }), { mode: 0o600 });
+  writeFileSync(join(data, 'state', 'settings.v1.json'), JSON.stringify({ discs: { [preparing]: process.env.RETROPRISM_DISC }, options: argv.includes('--cancel-hd') ? { [preparing]: ['hd'] } : {}, schema: 1 }), { mode: 0o600 });
 }
 const report = { result: 'FAIL', steps: [] }, noise = [];
 const step = (name, detail = {}) => report.steps.push({ name, ...detail });
@@ -31,6 +32,10 @@ const check = (truth, message) => { if (!truth) throw new Error(message); };
 const env = { ...process.env, RETROPRISM_DATA_DIR: data, RETROPRISM_HOME: process.env.RETROPRISM_HOME ?? join(data, 'games'), RETROPRISM_E2E: '1' };
 // With --app the packaged launcher is the one tested, with the runtime it carries.
 const packaged = value('--app');
+/** The programs working inside this test's own games folder. */
+const working = () => readdirSync('/proc').filter(pid => /^\d+$/.test(pid)).flatMap(pid => {
+  try { return readlinkSync(`/proc/${pid}/cwd`).startsWith(env.RETROPRISM_HOME) ? [readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' ')] : []; } catch { return []; }
+});
 const app = await electron.launch(packaged ? { executablePath: resolve(packaged), args: (process.env.RETROPRISM_E2E_ARGS ?? '').split(' ').filter(Boolean), env } : { args: [resolve('out/main/index.js')], env });
 let page;
 const shot = async name => { if (shots) { await page.waitForTimeout(800); await page.screenshot({ path: join(shots, name + '.png') }); } };
@@ -70,6 +75,15 @@ try {
       step('refused', { said: await row.locator('.error-message').textContent() });
       await row.locator('.actions button').last().click(); await row.waitFor({ state: 'detached' }); await tab(0);
       check(await card.locator('[data-action=install]').isEnabled(), 'The game stayed blocked after a refusal'); step('recovered');
+    } else if (argv.includes('--cancel-hd')) {
+      await page.waitForFunction(() => /(HD).*[1-9]\d?%/.test(document.querySelector('[data-operation] .status')?.textContent ?? ''), null, { timeout: 90_000 });
+      await shot('building-hd'); step('building HD', { said: await row.locator('.status').textContent() });
+      await row.locator('.actions button').last().click(); await row.waitFor({ state: 'detached' }); await tab(0);
+      const started = Date.now(); await card.locator('[data-action=play]').click();
+      while (!working().some(line => line.includes('./renderer'))) { check(Date.now() - started < 8000, `The game did not open: ${working().join(' | ')}`); await page.waitForTimeout(200); }
+      check(!working().some(line => line.includes('--bake-materials')), 'HD textures were still being built behind the game');
+      step('played at once', { ms: Date.now() - started }); await page.waitForTimeout(4000);
+      check(working().some(line => line.includes('./renderer')), 'The game closed by itself'); await shot('played');
     } else {
       await row.waitFor({ state: 'detached', timeout: 15 * 60_000 }); await tab(0);
       await card.locator('[data-action=play]').waitFor(); step('prepared');

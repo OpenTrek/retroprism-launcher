@@ -19,6 +19,9 @@ linux:
     - from: ${env.RETROPRISM_PACKAGE}
       to: resources/runtime
 asar: true
+toolsets:
+  # The older runtime needs libfuse2, which current distributions no longer install.
+  appimage: 1.0.3
 win:
   target: nsis
   icon: resources/icon.png

@@ -135,6 +135,8 @@ export class Library {
     const current = this.operations.get(game);
     if (!current) return;
     if (answer.event === 'stage') {
+      // From here on the game itself is ready: only its HD textures are missing.
+      if (answer.name === 'bake' && current.operation.stage !== 'bake') void this.refresh();
       current.operation.stage = String(answer.name) as Stage;
       current.operation.progress = Math.round(Number(answer.progress ?? 0) * 1000) / 10;
     } else if (answer.event === 'note') {

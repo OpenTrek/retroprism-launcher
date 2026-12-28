@@ -35,8 +35,8 @@ export function GameTitle({ game, heading = false }: { game: Game; heading?: boo
 export function Status({ id }: { id: GameId }) {
   const { snapshot: s, t } = useLauncher(); if (!s) return null;
   const o = s.operations.find(o => o.gameId === id), installed = s.installations.some(i => i.gameId === id), running = s.running.includes(id);
-  const key = running ? 'running' : o ? o.stage === 'error' ? 'error_' + o.error : o.type === 'update' && o.stage === 'downloading' ? 'updating' : o.stage : installed ? 'installed' : 'available';
-  return <span className={`status ${running || installed ? 'installed' : ''} ${o?.stage === 'error' ? 'warning' : ''}`}><Icon name={running ? 'play' : installed ? 'check' : 'download'} />{t(key)}{o && ['downloading', 'paused'].includes(o.stage) ? ` · ${Math.floor(o.progress)}%` : ''}</span>;
+  const key = running ? 'running' : o ? o.stage === 'error' ? 'error_' + o.error : o.type === 'update' && o.stage === 'downloading' ? 'updating' : o.stageKey ?? o.stage : installed ? 'installed' : 'available';
+  return <span className={`status ${running || installed ? 'installed' : ''} ${o?.stage === 'error' ? 'warning' : ''}`}><Icon name={running ? 'play' : installed ? 'check' : 'download'} />{t(key)}{o && (['downloading', 'paused'].includes(o.stage) || o.stageKey && !o.indeterminate) ? ` · ${Math.floor(o.progress)}%` : ''}</span>;
 }
 export function PrimaryAction({ game }: { game: Game }) {
   const { snapshot: s, perform, t } = useLauncher(); if (!s) return null;

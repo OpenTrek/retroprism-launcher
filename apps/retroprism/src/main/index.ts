@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, shell } from 'electron';
-import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
 import { createTray, createWindow, privilegedSchemes, serveCommands, serveInterface, StatePublisher } from '@retroprism/launcher-core';
 import { commandSchemas, type Command, type GameId, type Locale, type Reply, type Snapshot } from '../shared/contracts';
 import { Library } from './library';
@@ -29,16 +29,25 @@ let quitting = false;
 const defaultHome = () => process.env.RETROPRISM_HOME || join(app.getPath('home'), 'RetroPrism');
 const home = () => settings.current().home ?? defaultHome();
 
+/** The language chosen here, or the system's own. */
+const currentLocale = (): Locale => settings.current().locale ?? (app.getLocale().toLowerCase().startsWith('es') ? 'es-419' : 'en');
 let space: string | undefined, loading = true;
 let routes = new Map<string, string>();
 function snapshot(): Snapshot {
   const games = library.games();
   return present({
     games, routes, home: home(), space, history: library.history,
-    locale: settings.current().locale ?? 'es-419', reducedMotion: settings.current().reducedMotion ?? false,
+    locale: currentLocale(), reducedMotion: settings.current().reducedMotion ?? false,
     runtime: { path: runtime?.path, ready: !!runtime && !library.problem }, storageError: settings.failed, loading,
   });
 }
+/** A folder already in use gets one of its own inside, so games never mix with someone's files. */
+function gamesFolder(chosen: string) {
+  const inside = readdirSync(chosen).filter(name => !name.startsWith('.'));
+  const ours = basename(chosen) === 'RetroPrism' || library.games().some(item => inside.includes(basename(item.folder ?? '?')));
+  return !inside.length || ours ? chosen : join(chosen, 'RetroPrism');
+}
+
 /** Ask the runtime again, and look at what depends on its answer. */
 async function refresh() {
   await library.refresh();
@@ -161,7 +170,7 @@ async function handle(command: Command, payload: Record<string, never>): Promise
       if (library.games().some(item => item.running || item.operation)) return { ok: false, code: 'BUSY' };
       const answer = await dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'] });
       if (answer.canceled || answer.filePaths.length !== 1) return { ok: true, value: snapshot() };
-      settings.update(current => ({ ...current, home: answer.filePaths[0] }));
+      settings.update(current => ({ ...current, home: gamesFolder(answer.filePaths[0]) }));
       await refresh();
       return { ok: true, value: snapshot() };
     }
@@ -188,7 +197,7 @@ app.whenReady().then(async () => {
   library = new Library({
     runtime, supervisor: supervisor(), settings, home,
     // Tests need a session they can watch without a window taking the screen.
-    extra: () => (testing ? sessionExtras() : {}),
+    extra: () => ({ RETROPRISM_LANG: currentLocale() === 'en' ? 'en' : 'es', ...(testing ? sessionExtras() : {}) }),
     onChange: () => publisher.send(),
     onLog: (id, line) => console.log(`[${id}] ${line}`),
   });
@@ -216,7 +225,7 @@ app.whenReady().then(async () => {
       icon, tooltip: 'RetroPrism',
       onActivate: () => { window?.show(); window?.focus(); },
       items: () => {
-        const english = (settings.current().locale ?? 'es-419') === 'en';
+        const english = (currentLocale()) === 'en';
         return [
           { label: english ? 'Open' : 'Abrir', click: () => { window?.show(); window?.focus(); } },
           { type: 'separator' },

@@ -14,10 +14,11 @@ if (!process.env.RETROPRISM_PACKAGE || needed.some(file => !existsSync(join(runt
   console.error('Point RETROPRISM_PACKAGE at a complete RetroPrism runtime package.'); process.exit(1);
 }
 // electron-builder reads this path relative to the project, and only warns when nothing is there.
+const output = process.env.RETROPRISM_OUTPUT ?? 'release';
 const env = { ...process.env, RETROPRISM_PACKAGE: relative(process.cwd(), runtime) };
-for (const [command, ...args] of [['pnpm', 'build'], ['pnpm', 'exec', 'electron-builder', '--linux', 'AppImage', '--x64', '--publish', 'never']]) {
+for (const [command, ...args] of [['pnpm', 'build'], ['pnpm', 'exec', 'electron-builder', '--linux', 'AppImage', '--x64', '--publish', 'never', `-c.directories.output=${output}`]]) {
   const { status } = spawnSync(command, args, { stdio: 'inherit', env });
   if (status) process.exit(status);
 }
-const missing = needed.filter(file => !existsSync(join('release/linux-unpacked/resources/resources/runtime', file)));
+const missing = needed.filter(file => !existsSync(join(output, 'linux-unpacked/resources/resources/runtime', file)));
 if (missing.length) { console.error(`The package left out: ${missing.join(', ')}`); process.exit(1); }
