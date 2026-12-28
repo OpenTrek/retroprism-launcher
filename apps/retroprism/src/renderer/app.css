@@ -1,31 +1,23 @@
-.page{max-width:1120px;margin:0 auto;padding:28px 32px 64px}
-.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
-.page-head .brand small{color:var(--muted)}
-.head-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.head-tools label{font-size:12px;color:var(--muted)}
-
-.folder-row{display:flex;align-items:center;gap:12px;min-width:0;font-size:12px;color:var(--muted)}
-.folder-row strong{color:var(--text);font-family:Mono,monospace;font-size:11px;overflow-wrap:anywhere}
-
-.games{display:grid;gap:22px}
-.game{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--glass),rgba(12,18,26,.72);box-shadow:var(--shadow)}
-.game-art{position:relative;min-height:200px;background:linear-gradient(150deg,#12202e,#070a10) center/cover no-repeat}
-.game-art[data-art="dominion-wars"]{background-image:url('/art/dominion-wars.webp')}
-.game-art:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#08090b00 40%,#08090bcc)}
-.game-body{padding:22px 24px;display:grid;gap:14px;align-content:start;min-width:0}
-.game-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.badge{font-size:10px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--warning)}
-.state{display:flex;align-items:center;gap:8px;font-size:13px}
-.state.ready{color:#9ae6b4}.state.running{color:var(--accent)}.state.missing{color:var(--warning)}
-.disc{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+/* What belongs to this launcher and not to the shell: the disc a game is
+   prepared from, and the switches each game offers. */
+.disc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
 .disc strong{color:var(--text);font-family:Mono,monospace;font-size:11px;overflow-wrap:anywhere;max-width:100%}
-.options{display:flex;gap:18px;flex-wrap:wrap}
-.options label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
-.options input{width:16px;height:16px;min-height:0;accent-color:var(--accent);margin:0}
-.operation{display:grid;gap:8px}
-.operation .line{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
-.notice{display:flex;gap:16px;align-items:center;justify-content:space-between;border:1px solid #f3bd6155;background:#2a1f0d99;border-radius:var(--radius);padding:14px 18px;margin-bottom:22px}
-.notice p{margin-top:4px}
-#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--glass),#121a25f2;border:1px solid var(--line);border-radius:999px;padding:11px 20px;font-size:13px;box-shadow:var(--shadow);z-index:200}
-@media(max-width:900px){.game{grid-template-columns:1fr}.game-art{min-height:150px}.game-art:after{background:linear-gradient(180deg,#08090b00 40%,#08090bcc)}}
-.operation.refused{border-left:3px solid var(--warning);padding-left:12px}
+.disc svg{color:var(--accent)}
+.options{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin-top:10px}
+.options label{display:flex;align-items:center;gap:7px}
+.options input{width:15px;height:15px;min-height:0;accent-color:var(--accent);margin:0}
+.progress-group.failed .metrics span:first-child{color:var(--warning)}
+.card-body .disc{font-size:11px}
+.card-body .disc strong{font-size:10px}
+.profile-information .disc{margin-top:18px}
+.settings-container{max-width:760px;display:grid;gap:18px}
+.settings-container .panel h3{margin-bottom:10px}
+.hero-content .status{align-self:flex-start}
+
+/* The shell's shade was drawn for dark artwork; a bright gameplay frame needs
+   more of it, or nothing on top of it can be read. */
+.scene-backdrop:after{background:linear-gradient(180deg,#08090bcc,#08090bdb 45%,#08090b 92%)}
+.shell[data-screen="game"] .scene-backdrop:after{background:linear-gradient(90deg,#08090be6,#08090b8c 70%),linear-gradient(180deg,#08090b73,#08090bd9 60%,#08090b 95%)}
+.hero-content .status{color:#9ae6b4}
+.hero-content .status.warning{color:var(--warning)}
+.hero-content .game-title{text-shadow:0 4px 30px #000d}

@@ -48,7 +48,7 @@ try {
   // Kept for the report: a blank window is almost always a renderer error.
   page.on('console', message => noise.push(`${message.type()}: ${message.text()}`));
   page.on('pageerror', error => noise.push(`pageerror: ${String(error).split('\n')[0]}`));
-  await page.waitForSelector('.page', { timeout: 30_000 });
+  await page.waitForSelector('.shell .main', { timeout: 30_000 });
   // Notices fade after a few seconds; keep every one for the report.
   await page.evaluate(() => {
     window.__notices = [];
@@ -58,20 +58,20 @@ try {
       if (text && window.__notices.at(-1) !== text) window.__notices.push(text);
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
   });
-  const brand = await page.textContent('.brand');
+  const brand = await page.textContent('.wordmark');
   if (!brand?.includes('RETROPRISM')) throw new Error(`Unexpected heading: ${brand}`);
   step('window', { brand: brand.trim() });
 
   const runtimeMissing = await page.locator('.notice strong').count();
-  const games = page.locator('.game');
-  await page.waitForFunction(() => document.querySelectorAll('.game').length > 0 || document.querySelectorAll('.notice').length > 0, null, { timeout: 30_000 });
+  const games = page.locator('.game-card');
+  await page.waitForFunction(() => document.querySelectorAll('.game-card').length > 0 || document.querySelectorAll('.notice').length > 0, null, { timeout: 30_000 });
   const found = [];
   for (let index = 0; index < await games.count(); index++) {
     const card = games.nth(index);
     found.push({
       id: await card.getAttribute('data-game'),
-      title: (await card.locator('h2').textContent())?.trim(),
-      state: (await card.locator('.state').textContent())?.trim(),
+      title: (await card.locator('h3').textContent())?.trim(),
+      state: (await card.locator('.status').textContent())?.trim(),
       actions: await card.locator('.actions .btn').allTextContents(),
     });
   }
@@ -84,6 +84,17 @@ try {
     throw new Error('Without a runtime the launcher must say the runtime is missing');
   }
 
+  // A game has a page of its own, reached from its cover.
+  if (found.length) {
+    const first = found[0].id;
+    await page.locator(`.game-card[data-game="${first}"] .cover-button`).click();
+    await page.waitForSelector(`.game-profile[data-game-profile="${first}"]`, { timeout: 10_000 });
+    if (shot) await page.screenshot({ path: shot.replace(/\.png$/, '-profile.png'), fullPage: true });
+    step('profile', { title: (await page.textContent('.profile-heading .game-title'))?.trim(), facts: await page.locator('.profile-specs dt').allTextContents() });
+    await page.getByRole('button', { name: /Volver a la biblioteca|Back to the library/ }).click();
+    await page.waitForSelector('.game-card', { timeout: 10_000 });
+  }
+
   // The interface is served with its policy, which a custom scheme does not get for free.
   const policy = await page.evaluate(async () => (await fetch('/index.html')).headers.get('content-security-policy'));
   if (!policy?.includes("default-src 'self'")) throw new Error(`The interface was served without its policy: ${policy}`);
@@ -91,27 +102,31 @@ try {
   step('policy', { policy });
 
   // The language choice reaches the interface.
+  await page.getByRole('button', { name: /Ajustes|Settings/ }).first().click();
+  await page.waitForSelector('#language', { timeout: 10_000 });
   await page.selectOption('#language', 'en');
-  await page.waitForFunction(() => document.querySelector('.folder-row span')?.textContent === 'Games folder', null, { timeout: 10_000 });
-  step('language', { folderLabel: await page.textContent('.folder-row span') });
+  await page.waitForFunction(() => document.querySelector('.nav button span')?.textContent === 'Library', null, { timeout: 10_000 });
+  step('language', { firstTab: await page.textContent('.nav button span') });
   await page.selectOption('#language', 'es-419');
+  await page.getByRole('button', { name: /Biblioteca|Library/ }).first().click();
+  await page.waitForSelector('.game-card', { timeout: 10_000 });
 
   if (preparing) {
-    const card = page.locator(`.game[data-game="${preparing}"]`);
+    const card = page.locator(`.game-card[data-game="${preparing}"]`);
     if (!(await card.count())) throw new Error(`The launcher does not offer ${preparing}`);
-    if ((await card.locator('.state').textContent())?.includes('Listo')) throw new Error('That game is already prepared; use an empty games folder');
+    if ((await card.locator('.status').textContent())?.includes('Listo')) throw new Error('That game is already prepared; use an empty games folder');
     await card.getByRole('button', { name: /^Preparar$|^Prepare$/ }).click();
-    await card.locator('.operation').waitFor({ timeout: 30_000 });
-    step('preparing', { first: (await card.locator('.operation .line').textContent())?.trim() });
+    await card.locator('.progress-group').waitFor({ timeout: 30_000 });
+    step('preparing', { first: (await card.locator('.progress-group .metrics').textContent())?.trim() });
     if (refusal) {
-      await card.locator('.operation.refused').waitFor({ timeout: 120_000 });
-      const said = (await card.locator('.operation .line').textContent())?.trim();
+      await card.locator('.progress-group.failed').waitFor({ timeout: 120_000 });
+      const said = (await card.locator('.progress-group .metrics').textContent())?.trim();
       step('refused', { said });
       // A refusal must not hold the game: the picker and the button come back.
       await card.getByRole('button', { name: /Entendido|Got it/ }).click();
       await card.locator('.disc').waitFor({ timeout: 10_000 });
       if (await card.getByRole('button', { name: /^Preparar$|^Prepare$/ }).isDisabled()) throw new Error('The game stayed blocked after a refusal');
-      step('recovered', { state: (await card.locator('.state').textContent())?.trim() });
+      step('recovered', { state: (await card.locator('.status').textContent())?.trim() });
       report.result = 'PASS';
       await app.close().catch(() => undefined);
       console.log(JSON.stringify(report, null, 2));
@@ -122,9 +137,9 @@ try {
     const deadline = Date.now() + 15 * 60_000;
     for (;;) {
       if (Date.now() > deadline) throw new Error('The preparation did not finish in fifteen minutes');
-      const state = (await card.locator('.state').textContent())?.trim() ?? '';
-      const operation = await card.locator('.operation .line').textContent().catch(() => null);
-      if (operation) stages.add(operation.trim().split('\n')[0].replace(/\d+%$/, '').trim());
+      const state = (await card.locator('.status').textContent())?.trim() ?? '';
+      const operation = await card.locator('.progress-group .metrics').textContent().catch(() => null);
+      if (operation) stages.add(operation.trim().replace(/\d+%$/, '').trim());
       if (/Listo para jugar|Ready to play/.test(state)) break;
       if (/error|Error/.test(operation ?? '')) throw new Error(`The preparation was refused: ${operation}`);
       await page.waitForTimeout(2000);
@@ -132,18 +147,27 @@ try {
     step('prepared', { stages: [...stages] });
   }
   if (playing) {
-    const card = page.locator(`.game[data-game="${playing}"]`);
-    const state = () => card.locator('.state').textContent().then(text => text?.trim() ?? '');
+    // Everything a game offers lives on its own page, so the run happens there.
+    await page.locator(`.game-card[data-game="${playing}"] .cover-button`).click();
+    const profile = page.locator(`.game-profile[data-game-profile="${playing}"]`);
+    await profile.waitFor({ timeout: 10_000 });
+    const state = () => profile.locator('.profile-status .status').textContent().then(text => text?.trim() ?? '');
     if (!/Listo para jugar|Ready to play/.test(await state())) throw new Error(`${playing} is not prepared`);
-    for (const [action, label] of [['play', /^Jugar$|^Play$/], ['view', /Visor 3D|3D viewer/]]) {
-      await card.getByRole('button', { name: label }).click();
-      await page.waitForFunction(id => /En ejecución|Running/.test(document.querySelector(`.game[data-game="${id}"] .state`)?.textContent ?? ''), playing, { timeout: 60_000 });
+    const settled = expected => page.waitForFunction(pattern => {
+      const text = document.querySelector('.game-profile .profile-status .status')?.textContent ?? '';
+      return new RegExp(pattern).test(text);
+    }, expected, { timeout: 60_000 });
+    for (const [action, label] of [['play', 'Jugar|Play'], ['view', 'Visor 3D|3D viewer']]) {
+      await profile.getByRole('button', { name: new RegExp(`^(${label})$`) }).click();
+      await settled('En ejecución|Running');
       if (shot) await page.screenshot({ path: shot.replace(/\.png$/, `-${action}.png`) });
       step(action, { state: await state() });
-      await card.getByRole('button', { name: /Cerrar el juego|Close the game/ }).click();
-      await page.waitForFunction(id => /Listo para jugar|Ready to play/.test(document.querySelector(`.game[data-game="${id}"] .state`)?.textContent ?? ''), playing, { timeout: 60_000 });
+      await profile.getByRole('button', { name: /Cerrar el juego|Close the game/ }).click();
+      await settled('Listo para jugar|Ready to play');
       step(`${action} closed`, { state: await state() });
     }
+    await page.getByRole('button', { name: /Volver a la biblioteca|Back to the library/ }).click();
+    await page.waitForSelector('.game-card', { timeout: 10_000 });
   }
   if (shot) { await page.screenshot({ path: shot, fullPage: true }); step('screenshot', { path: shot }); }
   report.result = 'PASS';
