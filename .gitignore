@@ -1,0 +1,17 @@
+node_modules/
+dist/
+out/
+release/
+.native-build/
+test-artifacts/
+*.log
+docs/*.png
+
+# Built by the native supervisor build
+.build/
+.build-windows/
+.out/
+apps/*/resources/native/
+
+# The private half of the leak patterns never belongs here
+tools/leak-patterns.local.json

@@ -1,0 +1,4 @@
+{
+  "comment": "Patterns safe to publish. Anything that names another product, its routes or its people would itself be the leak, so those live in tools/leak-patterns.local.json or wherever RETROPRISM_LEAK_PATTERNS points. Add only patterns that give nothing away.",
+  "groups": []
+}

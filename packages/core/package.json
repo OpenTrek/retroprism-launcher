@@ -1,0 +1,65 @@
+{
+  "name": "@retroprism/launcher-core",
+  "version": "0.1.0",
+  "description": "The window, the bridge and the interface a RetroPrism launcher is built from",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/main/index.d.ts",
+      "import": "./dist/esm/main/index.js",
+      "require": "./dist/cjs/main/index.js"
+    },
+    "./preload": {
+      "types": "./dist/esm/preload/index.d.ts",
+      "import": "./dist/esm/preload/index.js",
+      "require": "./dist/cjs/preload/index.js"
+    },
+    "./renderer": {
+      "types": "./dist/esm/renderer/index.d.ts",
+      "import": "./dist/esm/renderer/index.js",
+      "require": "./dist/cjs/renderer/index.js"
+    },
+    "./shared": {
+      "types": "./dist/esm/shared/index.d.ts",
+      "import": "./dist/esm/shared/index.js",
+      "require": "./dist/cjs/shared/index.js"
+    },
+    "./styles.css": "./assets/styles.css",
+    "./desktop.css": "./assets/desktop.css",
+    "./fonts/*": "./assets/fonts/*",
+    "./native/*": "./native/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "native"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.build.json --module CommonJS --moduleResolution Node10 --outDir dist/cjs --declaration false && node -e \"require('fs').writeFileSync('dist/cjs/package.json','{\\\"type\\\":\\\"commonjs\\\"}')\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "electron": ">=38",
+    "react": ">=19",
+    "zod": ">=4"
+  },
+  "peerDependenciesMeta": {
+    "electron": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.4",
+    "@types/react": "^19.3.0",
+    "electron": "^44.5.1",
+    "react": "^19.3.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7",
+    "zod": "^4.6.5"
+  }
+}

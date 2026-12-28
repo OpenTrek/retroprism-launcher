@@ -1,0 +1,70 @@
+# RetroPrism Launcher
+
+**Point at your own disc image and play.** A desktop launcher for the games
+[RetroPrism](https://github.com/OpenTrek/retroprism) brings to Linux: it finds
+what each game needs, prepares it from the disc you own, and starts it.
+
+No account, no store, no sign-in. The launcher never carries game content: the
+files come from your disc and stay on your machine.
+
+![The library with Dominion Wars prepared and its options](docs/library.webp)
+
+## Running it from source
+
+You need Node 22, pnpm 10, a C++17 compiler and CMake, plus a checkout of
+RetroPrism beside this one.
+
+```bash
+pnpm install
+pnpm --filter @retroprism/launcher-core build
+pnpm --filter retroprism-desktop build
+RETROPRISM_RUNTIME=/path/to/retroprism pnpm --filter retroprism-desktop dev
+```
+
+`RETROPRISM_RUNTIME` points at the RetroPrism checkout or at a prepared runtime
+package. Without it the launcher opens and says what is missing.
+
+| Variable | What it changes |
+| --- | --- |
+| `RETROPRISM_RUNTIME` | Where the game profiles and their binaries live |
+| `RETROPRISM_HOME` | Where prepared games are kept, unless you choose a folder in the launcher |
+| `RETROPRISM_DATA_DIR` | Where the launcher keeps its own settings |
+
+## What is in here
+
+| Package | What it holds |
+| --- | --- |
+| [packages/core](packages/core) | The window, the bridge, the native game supervisor and the interface kit, shared with other launchers |
+| [apps/retroprism](apps/retroprism) | The RetroPrism launcher itself: the library, the disc picker and preparation |
+
+The launcher talks to RetroPrism through one command, `runtime/cli.py`, which
+answers with JSON. It never reaches inside a game's installation, and a game
+profile keeps its own logic. The contract is described in RetroPrism's
+[architecture notes](https://github.com/OpenTrek/retroprism/blob/main/docs/architecture.md).
+
+## Checks
+
+```bash
+pnpm -r test            # unit tests for both packages
+pnpm leaks              # refuse anything that belongs to a private product
+pnpm --filter retroprism-desktop test:app   # start the real launcher and read its library
+```
+
+`pnpm leaks` is part of publishing. Some of this code grew up in a closed
+project, and nothing from that project should arrive with it. Naming what must
+not appear would itself give it away, so the list is kept outside the
+repository, in `tools/leak-patterns.local.json` or wherever
+`RETROPRISM_LEAK_PATTERNS` points. Run `pnpm leaks:strict` before pushing: it
+refuses to run without that list.
+
+## Licence
+
+Not chosen yet. Until one is added, all rights are reserved. The bundled fonts
+(Space Grotesk and Space Mono) carry their own SIL Open Font Licence, included
+beside them.
+
+## Status
+
+Early. Dominion Wars can be prepared and played on Linux from this launcher.
+Windows, downloadable game servers and installers are being worked on; see the
+RetroPrism repository for the state of each game.

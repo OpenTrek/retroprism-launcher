@@ -1,0 +1,25 @@
+appId: org.opentrek.retroprism.launcher
+productName: RetroPrism
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: resources
+    to: resources
+asar: true
+linux:
+  target: AppImage
+  category: Game
+  icon: resources/icon.png
+win:
+  target: nsis
+  icon: resources/icon.png
+  signAndEditExecutable: false
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+artifactName: RetroPrism-${version}-${os}-${arch}.${ext}

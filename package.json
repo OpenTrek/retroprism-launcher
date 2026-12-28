@@ -1,0 +1,24 @@
+{
+  "name": "retroprism-launcher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Play your own discs on Linux and Windows with RetroPrism",
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm --filter @retroprism/launcher-core build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "leaks": "node tools/leak-check.mjs",
+    "leaks:strict": "node tools/leak-check.mjs --strict",
+    "app": "pnpm --filter retroprism-desktop dev"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild"
+    ]
+  }
+}

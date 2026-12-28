@@ -1,0 +1,67 @@
+/* The RetroPrism launcher design system: tokens, type, controls and the few
+   pieces every launcher built on this shell shares. Anything that belongs to
+   one application's pages lives with that application. */
+@font-face{font-family:Grotesk;src:url('./fonts/space-grotesk.ttf');font-weight:300 700;font-display:swap}
+@font-face{font-family:Mono;src:url('./fonts/space-mono.ttf');font-weight:400;font-display:swap}
+:root{
+  color-scheme:dark;--bg:#08090b;--text:#edf0f5;--muted:#acb6c4;--accent:#f0a32c;
+  --line:rgba(147,174,205,.32);--surface:rgba(14,20,28,.76);--error:#ff969e;--warning:#f3bd61;
+  --radius:10px;--ease:cubic-bezier(.22,1,.36,1);--shadow:0 12px 36px #0009;
+  --glass:linear-gradient(165deg,rgba(127,151,178,.16),rgba(17,24,33,.32) 22%,rgba(5,9,14,.7) 100%);
+}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Grotesk,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button,select,summary{cursor:pointer}
+button{border:0}
+button:disabled{opacity:.42;cursor:not-allowed}
+a{color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+h1,h2,h3,h4,p{margin:0}
+h1,h2{letter-spacing:-.035em;line-height:1.2}
+h1{font-size:28px;font-weight:600}
+h2{font-size:22px;font-weight:600}
+h3{font-size:16px;line-height:1.35;font-weight:600}
+p,small{color:var(--muted)}
+small{font-size:12px}
+strong{font-weight:600}
+svg{width:19px;height:19px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+input,select{background:var(--glass),rgba(10,17,25,.76);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:9px 12px;min-width:0;box-shadow:inset 0 1px 0 #ffffff0d;transition:border-color 180ms,box-shadow 180ms}
+input::placeholder{color:var(--muted)}
+input:focus,select:focus{border-color:#f0a32c99;box-shadow:inset 0 1px 0 #fff1,0 0 14px #f0a32c12}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 16px;border-radius:8px;background:var(--glass),rgba(16,23,32,.8);border:1px solid var(--line);font-size:13px;font-weight:500;box-shadow:inset 0 1px 0 #ffffff12,0 4px 12px #0004;transition:transform 180ms var(--ease),background 180ms,border-color 180ms,box-shadow 220ms}
+.btn:hover:not(:disabled){transform:translateY(-1px);border-color:rgba(204,222,244,.65);background:var(--glass),rgba(38,48,64,.86);box-shadow:inset 0 1px 0 #fff2,0 6px 20px #0006}
+.btn:active:not(:disabled){transform:translateY(1px) scale(.98)}
+.btn.primary{color:#171006;background:linear-gradient(180deg,#ffd34a 0%,#f6b526 30%,#e29b12 67%,#be7909 100%);border-color:#ffcb4b;font-weight:600;box-shadow:inset 0 1px 0 #fff8,inset 0 -1px 0 #ffc44f66,0 4px 18px #f0a32c24}
+.btn.primary:hover:not(:disabled),.btn.primary:focus-visible{background:linear-gradient(180deg,#ffe284,#ffbd28 45%,#d38d10);border-color:#ffe292;box-shadow:inset 0 1px 0 #fff9,0 4px 25px #f0a32c4d}
+.btn.primary svg{stroke-width:2.2}
+.btn.danger{color:var(--error);border-color:#bb48514d;background:var(--glass),#3b151866}
+.btn.ghost{background:var(--glass),#0a101b77}
+.btn.square{padding:8px;min-width:38px}
+.btn.link{border:0;background:none;color:var(--accent);padding-inline:0;box-shadow:none;font-weight:400}
+.muted{color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:600;letter-spacing:.24em}
+.brand small{display:block;letter-spacing:.02em;font-size:10px;font-weight:400;margin-top:4px}
+.progress-group{display:grid;gap:7px;min-width:0}
+.progress-meter{display:block;position:relative;width:100%;height:8px;background:rgba(169,191,220,.18);border-radius:20px;overflow:hidden;box-shadow:inset 0 1px 2px #0005}
+.progress-meter .progress{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}
+.progress-fill{position:absolute;inset:0;transform-origin:left;background:linear-gradient(180deg,#ffcf4b,#f4ae18 50%,#d38908);box-shadow:inset 0 1px 0 #ffe88388;transform-origin:left;transition:transform 650ms var(--ease);border-radius:20px}
+.panel{position:relative;background:var(--glass),var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:inset 0 1px 0 #ffffff14,var(--shadow);backdrop-filter:blur(14px);min-width:0}
+.panel h3{margin-bottom:16px}
+#toast{position:fixed;bottom:66px;left:50%;transform:translateX(-50%);z-index:50;max-width:85vw;border:1px solid #39967977;border-radius:9px;padding:14px 22px;background:var(--glass),#0d2a22f0;color:#c0ffe6;box-shadow:var(--shadow);display:none;font-size:13px;backdrop-filter:blur(12px)}
+#toast.visible{display:block;animation:toast-in 220ms var(--ease)}
+dialog{background:var(--glass),#0e1620fa;color:var(--text);border:1px solid #87a9c17a;border-radius:12px;width:520px;max-width:calc(100vw - 32px);padding:26px;box-shadow:inset 0 1px 0 #ffffff20,0 26px 80px #000b;backdrop-filter:blur(18px)}
+dialog::backdrop{background:#04070bcc;backdrop-filter:blur(4px)}
+dialog h2{font-size:24px;margin-bottom:16px}
+dialog p{margin-bottom:22px}
+dialog .actions{justify-content:flex-end;margin-top:20px}
+.dialog-top{display:flex;justify-content:space-between;gap:16px;align-items:start}
+.dialog-top .btn{flex-shrink:0}
+dialog input{width:100%}
+dialog .game-dialog-img{width:100%;height:180px;object-fit:cover;object-position:center 20%;border-radius:8px;margin-bottom:20px}
+dialog[open]{animation:panel-in 220ms var(--ease)}
+dialog[open]::backdrop{animation:veil-in 220ms ease-out}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+:root[data-reduced-motion=true] *,:root[data-reduced-motion=true] *::before,:root[data-reduced-motion=true] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
