@@ -1,14 +1,16 @@
 import { existsSync, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { startNativeGame, type NativeGame } from '@retroprism/launcher-core';
-import type { Game, GameId, GameOption, GameStatus, Operation, Stage } from '../shared/contracts';
+import type { HistoryEntry } from '@retroprism/launcher-core/renderer';
+import type { RuntimeGame, GameId, GameOption, GameStatus, Operation, Stage } from '../shared/contracts';
 import { run, RuntimeError, type Answer, type RuntimeLocation } from './runtime';
 import type { SettingsStore } from './settings';
 
 interface Listed {
-  id: GameId; name: string; edition: string; experimental: boolean; viewer: boolean;
+  id: GameId; name: string; title?: string; series?: string; edition: string; experimental: boolean; viewer: boolean;
   dump: { extensions: string[]; hint: string; bytes?: number };
   options: { id: string; summary: string; requires?: string }[];
+  art?: { cover?: string; backdrop?: string };
 }
 
 export interface LibraryOptions {
@@ -26,30 +28,33 @@ export interface LibraryOptions {
 export class Library {
   private listed: Listed[] = [];
   private status = new Map<GameId, GameStatus>();
+  private folders = new Map<GameId, string>();
   private operations = new Map<GameId, { operation: Operation; stop: AbortController }>();
   private sessions = new Map<GameId, NativeGame>();
   private failures = new Map<GameId, number>();
   /** Games this launcher asked to close: their exit code is not a failure. */
   private stopping = new Set<GameId>();
   problem?: string;
+  readonly history: HistoryEntry[] = [];
 
   constructor(private readonly options: LibraryOptions) {}
 
   get ready() { return !!this.options.runtime; }
 
-  games(): Game[] {
+  games(): RuntimeGame[] {
     const settings = this.options.settings.current();
     return this.listed.map(game => {
       const chosen = settings.options[game.id] ?? [];
       const options: GameOption[] = game.options.map(option => ({ ...option, enabled: chosen.includes(option.id) }));
       return {
-        id: game.id, name: game.name, edition: game.edition, experimental: game.experimental, viewer: game.viewer,
+        id: game.id, name: game.name, title: game.title, series: game.series, art: game.art ?? {}, edition: game.edition, experimental: game.experimental, viewer: game.viewer,
         disc: game.dump, options,
         status: this.status.get(game.id) ?? { installed: false, playable: false, needsDump: true, keepsRelease: false, saves: 0, missing: [], update: { available: false } },
         discPath: settings.discs[game.id],
         operation: this.operations.get(game.id)?.operation,
         running: this.sessions.has(game.id),
         ...(this.failures.has(game.id) ? { lastExit: this.failures.get(game.id) } : {}),
+        ...(this.folders.has(game.id) ? { folder: this.folders.get(game.id) } : {}),
       };
     });
   }
@@ -73,6 +78,7 @@ export class Library {
     await Promise.all(this.listed.map(async game => {
       try {
         const [answer] = await run(runtime, ['status', '--game', game.id], { home: this.options.home() });
+        if (typeof answer.home === 'string') this.folders.set(game.id, answer.home);
         this.status.set(game.id, {
           installed: !!answer.installed, playable: !!answer.playable, needsDump: !!answer.needs_dump,
           keepsRelease: !!answer.keeps_release, saves: Number(answer.saves ?? 0),
@@ -96,6 +102,7 @@ export class Library {
     if (!runtime) throw new RuntimeError('RUNTIME_UNAVAILABLE', 'No RetroPrism runtime');
     if (this.busy(game)) throw new RuntimeError('BUSY', 'That game is already busy');
     const disc = this.options.settings.current().discs[game];
+    const installed = !!this.status.get(game)?.installed;
     const stop = new AbortController();
     const operation: Operation = { kind: 'prepare', stage: 'verify', progress: 0 };
     this.operations.set(game, { operation, stop });
@@ -118,6 +125,7 @@ export class Library {
       throw failure;
     }
     this.operations.delete(game);
+    this.history.unshift({ gameId: game, type: installed ? 'update' : 'install', completedAt: Date.now() });
     await this.refresh();
   }
 

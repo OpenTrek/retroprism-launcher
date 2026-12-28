@@ -34,8 +34,14 @@ package. Without it the launcher opens and says what is missing.
 
 | Package | What it holds |
 | --- | --- |
-| [packages/core](packages/core) | The window, the bridge, the native game supervisor and the interface kit, shared with other launchers |
-| [apps/retroprism](apps/retroprism) | The RetroPrism launcher itself: the library, the disc picker and preparation |
+| [packages/core](packages/core) | The whole interface, the window, the bridge and the native game supervisor, shared with other launchers |
+| [apps/retroprism](apps/retroprism) | What RetroPrism adds: games from the runtime, the disc picker, preparation and options |
+
+The interface exists once. A launcher passes `LauncherApp` a configuration with
+its name, its bridge and the wording it changes, and can add pages, a sign-in
+gate, tools and details for each game. The core knows nothing about accounts,
+discs or servers. Covers and titles come from each game's profile, so a new game
+needs no launcher release.
 
 The launcher talks to RetroPrism through one command, `runtime/cli.py`, which
 answers with JSON. It never reaches inside a game's installation, and a game

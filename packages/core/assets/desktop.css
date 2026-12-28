@@ -1,13 +1,15 @@
-/* A frameless desktop window: its own title bar, and the states a launcher
-   shows before its interface has anything to say. */
-.window-bar{height:24px;position:relative;z-index:100;display:flex;justify-content:flex-end;background:var(--bg)}
-.window-drag{flex:1;-webkit-app-region:drag}
-.window-actions{display:flex;-webkit-app-region:no-drag}
-.window-actions button{background:transparent;width:44px;height:24px;display:grid;place-items:center;color:var(--muted)}
-.window-actions svg{width:13px;height:13px}
-.window-actions button:hover{background:#ffffff15;color:#fff}
-.window-actions button:last-child:hover{background:#c73742}
-.loading-shell{height:100vh;display:grid;place-items:center;letter-spacing:.3em;color:var(--accent)}
-.checkbox{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
-.checkbox input{width:16px;height:16px;min-height:0;accent-color:var(--accent);margin:0}
-#toast[role=alert]{border-color:#9e465b88;color:#ffc1c7;background:var(--glass),#32151fec}
+.window-bar{height:24px;position:relative;z-index:100;display:flex;justify-content:flex-end;background:#08090b}
+.window-drag{flex:1;-webkit-app-region:drag}.window-actions{display:flex;-webkit-app-region:no-drag}.window-actions button{background:transparent;width:44px;height:24px;display:grid;place-items:center;color:var(--muted)}.window-actions svg{width:13px;height:13px}.window-actions button:hover{background:#ffffff15;color:#fff}.window-actions button:last-child:hover{background:#c73742}
+.shell{min-height:calc(100vh - 71px)}.loading-shell{height:100vh;display:grid;place-items:center;letter-spacing:.3em;color:var(--accent)}
+.main{animation:panel-in 280ms var(--ease)}.hero-content{animation:panel-in 240ms var(--ease)}.scene-layer{will-change:opacity}
+.checkbox{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin:0 0 20px}.checkbox input{width:16px;height:16px;min-height:0;accent-color:var(--accent);margin:0}.installation-path{word-break:break-all;margin-top:8px;font-family:Mono,monospace;font-size:10px!important}.settings-container .field{margin-top:16px}.settings-container input[type=range]{width:100%;accent-color:var(--accent);padding:0;box-shadow:none;border:0}.range-label{font-family:Mono,monospace;font-size:11px;color:var(--accent)}
+dialog .field{margin-top:12px}dialog .game-dialog-img{margin-top:4px}#toast[role=alert]{border-color:#9e465b88;color:#ffc1c7;background:var(--glass),#32151fec}
+:root[data-reduced-motion=true] *, :root[data-reduced-motion=true] *::before,:root[data-reduced-motion=true] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+:root[data-reduced-motion=true] .game-card:hover,:root[data-reduced-motion=true] .btn:hover,:root[data-reduced-motion=true] .cover-button:hover img{transform:none}
+@media(prefers-reduced-motion:reduce){.main,.hero-content{animation:none}}
+/* Native paths can be much longer than the former demo labels. */
+.setting-row > div { min-width: 0; }
+.setting-row strong { overflow-wrap: anywhere; }
+.setting-row .btn { flex-shrink: 0; }
+.progress-meter.indeterminate { background: repeating-linear-gradient(90deg, var(--accent) 0 4px, transparent 4px 12px); opacity: .55; }
+.progress-meter.indeterminate .progress-fill { visibility: hidden; }

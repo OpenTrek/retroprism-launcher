@@ -1,4 +1,5 @@
 import { BrowserWindow, net, protocol } from 'electron';
+import { existsSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -28,7 +29,11 @@ export function contentSecurityPolicy({ development = false } = {}) {
  * part of every answer: a custom scheme is not covered by the session's own
  * header handling, so setting it only there would leave the page unprotected.
  */
-export function serveInterface(rendererRoot: string, { scheme = 'app', host = 'launcher', development = false } = {}) {
+export function serveInterface(rendererRoot: string, { scheme = 'app', host = 'launcher', development = false, lookup }: {
+  scheme?: string; host?: string; development?: boolean;
+  /** Files that live elsewhere, such as a game's own art. Only what this returns is served. */
+  lookup?: (path: string) => string | undefined;
+} = {}) {
   const root = resolve(rendererRoot);
   const policy = contentSecurityPolicy({ development });
   protocol.handle(scheme, async request => {
@@ -37,7 +42,10 @@ export function serveInterface(rendererRoot: string, { scheme = 'app', host = 'l
     try { file = resolve(root, '.' + decodeURIComponent(url.pathname)); }
     catch { return new Response(null, { status: 400 }); }
     if (url.pathname === '/') file = join(root, 'index.html');
-    if (url.hostname !== host || !file.startsWith(root + sep)) return new Response(null, { status: 403 });
+    const external = url.hostname === host ? lookup?.(url.pathname) : undefined;
+    if (external) file = external;
+    else if (url.hostname !== host || !file.startsWith(root + sep)) return new Response(null, { status: 403 });
+    if (!existsSync(file)) return new Response(null, { status: 404 });
     const answer = await net.fetch(pathToFileURL(file).toString());
     const headers = new Headers(answer.headers);
     headers.set('Content-Security-Policy', policy);
@@ -49,6 +57,8 @@ export function serveInterface(rendererRoot: string, { scheme = 'app', host = 'l
 export interface WindowOptions {
   preload: string;
   title: string;
+  /** Linux shows no taskbar icon unless the window itself carries one. */
+  icon?: string;
   width?: number; height?: number; minWidth?: number; minHeight?: number;
   backgroundColor?: string;
   /** A development server is allowed to inline scripts and open a socket; a packaged app is not. */
@@ -67,6 +77,7 @@ export function createWindow(options: WindowOptions) {
     width: options.width ?? 1440, height: options.height ?? 900,
     minWidth: options.minWidth ?? 1024, minHeight: options.minHeight ?? 640,
     show: false, frame: false, backgroundColor: options.backgroundColor ?? '#08090b', title: options.title,
+    ...(options.icon ? { icon: options.icon } : {}),
     webPreferences: {
       preload: options.preload, nodeIntegration: false, contextIsolation: true, sandbox: true,
       webSecurity: true, offscreen: !!options.testing, backgroundThrottling: !options.testing,

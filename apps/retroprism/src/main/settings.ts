@@ -5,6 +5,7 @@ import { gameId, locale } from '../shared/contracts';
 export const settingsSchema = z.object({
   schema: z.literal(1),
   locale: locale.optional(),
+  reducedMotion: z.boolean().optional(),
   /** Where prepared games are kept, when it is not the default folder. */
   home: z.string().min(1).max(4096).optional(),
   /** The disc image chosen for each game, as the person chose it. */

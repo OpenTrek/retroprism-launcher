@@ -1,0 +1,23 @@
+import { useEffect, useState } from 'react';
+import { Button, Icon, LocaleSelector, Metrics, OperationActions, Progress, Status } from './components.js';
+import { useLauncher } from './state.js';
+
+export function Downloads({ back }: { back: () => void }) {
+  const { snapshot: s, t } = useLauncher(); if (!s) return null;
+  return <><header className="heading"><div><h1>{t('downloads')}</h1><p>{t('downloadIntro')}</p></div></header>{!s.connected && <div className="notice"><strong>{t('offline')}</strong><p>{t('networkHelp')}</p></div>}
+    {s.operations.length ? s.operations.map(o => { const g = s.games.find(g => g.id === o.gameId); if (!g) return null; return <article className="operation" key={o.id} data-operation={o.gameId} data-stage={o.stage}><img src={g.cover} alt="" /><div><h3>{g.name}</h3><Status id={o.gameId} /><Progress operation={o} /><Metrics operation={o} />{o.error && <p className="error-message">{t('error_' + o.error)}</p>}{o.type === 'update' && <p>{t('previousAvailable')}</p>}</div><OperationActions operation={o} /></article>; }) : <div className="empty"><Icon name="check" /><h2>{t('noDownloads')}</h2><p>{t('noDownloadsHelp')}</p><div className="actions"><Button onClick={back}>{t('backLibrary')}</Button></div></div>}
+    <section className="panel downloads-note"><div className="info-line"><Icon name="info" /><p>{t('downloadsNote')}</p></div></section>
+    {!!s.history.length && <section className="panel downloads-note"><h3>{t('complete')}</h3>{s.history.slice(0, 5).map((h, i) => { const g = s.games.find(g => g.id === h.gameId); return g && <div className="history" key={h.completedAt + ':' + i}><img src={g.cover} alt="" /><span>{g.name}</span><span className="status installed">{t(h.type === 'uninstall' ? 'uninstalledToast' : h.type === 'update' ? 'updatedToast' : 'installed')}</span></div>; })}</section>}
+  </>;
+}
+export function Settings() {
+  const { snapshot: s, t, perform, notify, config } = useLauncher();
+  const [bandwidth, setBandwidth] = useState(s!.settings.bandwidth), [motion, setMotion] = useState(s!.settings.reducedMotion);
+  const folder = s!.nativeFolder?.folder ?? s!.settings.folder;
+  useEffect(() => { void perform('folderSpace', {}); }, []);
+  return <><header className="heading"><h1>{t('settings')}</h1></header><div className="settings-container"><section className="panel"><h3>{t('language')}</h3><p>{t('languageHelp')}</p><div className="field"><LocaleSelector id="settings-language" /></div></section><section className="panel"><h3>{t('installation')}</h3><div className="setting-row"><div><p>{t('folder')}</p><strong>{folder}</strong></div><Button icon="folder" onClick={() => void perform('selectFolder', {})}>{t('change')}</Button></div><p>{t('nativeFolderHelp')}</p>{s!.nativeFolder && <p data-free-space>{t('freeSpace', { space: new Intl.NumberFormat(s!.locale, { maximumFractionDigits: 1 }).format(Number(BigInt(s!.nativeFolder.availableBytes) / (1024n ** 2n)) / 1024) + ' GiB' })}</p>}{bandwidth !== undefined && <><div className="setting-group"><h3>{t(s!.operationsMode === 'native' ? 'nativeBandwidth' : 'bandwidth')}</h3><label className="range-label" htmlFor="bandwidth">{bandwidth} MB/s</label><input id="bandwidth" type="range" min={1} max={100} value={bandwidth} onChange={e => setBandwidth(Number(e.target.value))} /></div><div className="setting-group"><h3>{t('autoUpdates')}</h3><span className="status installed"><Icon name="check" />{t('enabled')}</span><p>{t('autoUpdatesHelp')}</p></div></>}<div className="setting-group"><h3>{t('offlineAccess')}</h3><p>{t('offlineUnlimited')}</p></div></section><section className="panel"><h3>{t('appearance')}</h3><label className="checkbox"><input type="checkbox" checked={motion} onChange={e => setMotion(e.target.checked)} />{t('reducedMotion')}</label><p>{t('closeToTray')}</p></section>
+    <section className="panel"><h3>{t('launcherVersion')}</h3><p>{config.productName} {config.version} · Electron · {s!.platform} x64</p>{!s!.launcherUpdate ? null : s!.launcherUpdate === 'current' ? <span className="status installed">{t('launcherCurrent')}</span> : <><p>{t('launcher_' + s!.launcherUpdate)}</p><Progress value={s!.launcherProgress} /><div className="actions"><Button disabled={s!.launcherUpdate === 'downloading' || !s!.connected} onClick={() => void perform('launcherUpdate', {})}>{t(s!.launcherUpdate === 'ready' ? 'restartDemo' : 'downloadUpdate')}</Button></div></>}</section>
+    <div className="actions"><Button primary onClick={async () => { if (await perform('settings', { ...(bandwidth === undefined ? {} : { bandwidth }), reducedMotion: motion })) notify('saved'); }}>{t('save')}</Button></div></div>
+
+  </>;
+}

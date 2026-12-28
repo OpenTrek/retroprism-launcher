@@ -1,9 +1,10 @@
-import { app, BrowserWindow, dialog } from 'electron';
+import { app, BrowserWindow, dialog, shell } from 'electron';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createTray, createWindow, privilegedSchemes, serveCommands, serveInterface, StatePublisher } from '@retroprism/launcher-core';
 import { commandSchemas, type Command, type GameId, type Locale, type Reply, type Snapshot } from '../shared/contracts';
 import { Library } from './library';
+import { artRoutes, freeSpace, present } from './present';
 import { locateRuntime, RuntimeError } from './runtime';
 import { SettingsStore } from './settings';
 
@@ -28,16 +29,21 @@ let quitting = false;
 const defaultHome = () => process.env.RETROPRISM_HOME || join(app.getPath('home'), 'RetroPrism');
 const home = () => settings.current().home ?? defaultHome();
 
+let space: string | undefined;
+let routes = new Map<string, string>();
 function snapshot(): Snapshot {
-  return {
-    schema: 1,
-    locale: settings.current().locale ?? 'es-419',
-    platform: process.platform === 'win32' ? 'Windows' : 'Linux',
-    home: home(),
-    runtime: { path: runtime?.path, ready: !!runtime && !library.problem, problem: library.problem },
-    games: library.games(),
-    ...(settings.failed ? { storageError: true } : {}),
-  };
+  const games = library.games();
+  return present({
+    games, routes, home: home(), space, history: library.history,
+    locale: settings.current().locale ?? 'es-419', reducedMotion: settings.current().reducedMotion ?? false,
+    runtime: { path: runtime?.path, ready: !!runtime && !library.problem }, storageError: settings.failed,
+  });
+}
+/** Ask the runtime again, and look at what depends on its answer. */
+async function refresh() {
+  await library.refresh();
+  routes = artRoutes(library.games(), runtime?.path);
+  space = freeSpace(home());
 }
 
 const runtime = locateRuntime({ packaged: app.isPackaged, appPath: app.getAppPath(), resourcesPath: process.resourcesPath });
@@ -76,35 +82,46 @@ function game(id: GameId) {
   return found;
 }
 
+/** Let the person point at their disc. False when they changed their mind. */
+async function chooseDisc(id: GameId) {
+  const chosen = game(id);
+  const answer = await dialog.showOpenDialog(window!, {
+    title: chosen.disc.hint, properties: ['openFile'],
+    filters: [{ name: chosen.edition, extensions: chosen.disc.extensions.map(extension => extension.replace('.', '')) }],
+  });
+  if (answer.canceled || answer.filePaths.length !== 1) return false;
+  settings.update(current => ({ ...current, discs: { ...current.discs, [chosen.id]: answer.filePaths[0] } }));
+  return true;
+}
+/** Preparing needs a disc the first time, and another one when the last was refused. */
+async function prepare(id: GameId) {
+  const chosen = game(id);
+  const refusedDisc = chosen.operation?.error === 'WRONG_DISC' || chosen.operation?.error === 'NO_DISC';
+  if (!chosen.status.installed && (!chosen.discPath || refusedDisc) && !await chooseDisc(id)) return;
+  // The work continues in the background; progress arrives as published state.
+  library.prepare(id).catch(() => undefined);
+}
+
 async function handle(command: Command, payload: Record<string, never>): Promise<Reply> {
-  const value = payload as unknown as { gameId: GameId; option: string; enabled: boolean; locale?: Locale; action: string };
+  const value = payload as unknown as { gameId: GameId; option: string; enabled: boolean; locale?: Locale; reducedMotion?: boolean; action: string };
   switch (command) {
     case 'snapshot':
       return { ok: true, value: snapshot() };
     case 'refresh':
-      await library.refresh();
+      await refresh();
       return { ok: true, value: snapshot() };
-    case 'chooseDisc': {
-      const chosen = game(value.gameId);
-      if (!window) return { ok: false, code: 'FAILED' };
-      const answer = await dialog.showOpenDialog(window, {
-        title: chosen.disc.hint,
-        properties: ['openFile'],
-        filters: [{ name: chosen.edition, extensions: chosen.disc.extensions.map(extension => extension.replace('.', '')) }],
-      });
-      if (answer.canceled || answer.filePaths.length !== 1) return { ok: true, value: snapshot() };
-      settings.update(current => ({ ...current, discs: { ...current.discs, [chosen.id]: answer.filePaths[0] } }));
+    case 'chooseDisc':
+      await chooseDisc(value.gameId);
       return { ok: true, value: snapshot() };
-    }
     case 'forgetDisc': {
       const { [game(value.gameId).id]: _removed, ...rest } = settings.current().discs;
       settings.update(current => ({ ...current, discs: rest }));
       return { ok: true, value: snapshot() };
     }
-    case 'prepare':
-      game(value.gameId);
-      // The work continues in the background; progress arrives as published state.
-      library.prepare(value.gameId).catch(() => undefined);
+    case 'download':
+    case 'repair':
+    case 'retry':
+      await prepare(value.gameId);
       return { ok: true, value: snapshot() };
     case 'cancel':
       library.cancel(value.gameId);
@@ -114,6 +131,13 @@ async function handle(command: Command, payload: Record<string, never>): Promise
       try { await library.start(value.gameId, command); }
       catch (error) { return refused(error); }
       return { ok: true, value: snapshot() };
+    case 'openFolder': {
+      const chosen = game(value.gameId);
+      // Only a folder the runtime reported, and only once the game is prepared.
+      if (!chosen.folder || !chosen.status.installed || !existsSync(chosen.folder)) return { ok: false, code: 'NOT_PREPARED' };
+      const problem = await shell.openPath(chosen.folder);
+      return problem ? { ok: false, code: 'FAILED', detail: problem } : { ok: true, value: snapshot() };
+    }
     case 'stop':
       try { await library.stop(value.gameId); }
       catch (error) { return refused(error); }
@@ -128,17 +152,20 @@ async function handle(command: Command, payload: Record<string, never>): Promise
       });
       return { ok: true, value: snapshot() };
     }
-    case 'chooseHome': {
+    case 'folderSpace':
+      space = freeSpace(home());
+      return { ok: true, value: snapshot() };
+    case 'selectFolder': {
       if (!window) return { ok: false, code: 'FAILED' };
       if (library.games().some(item => item.running || item.operation)) return { ok: false, code: 'BUSY' };
       const answer = await dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'] });
       if (answer.canceled || answer.filePaths.length !== 1) return { ok: true, value: snapshot() };
       settings.update(current => ({ ...current, home: answer.filePaths[0] }));
-      await library.refresh();
+      await refresh();
       return { ok: true, value: snapshot() };
     }
     case 'settings':
-      if (value.locale) settings.update(current => ({ ...current, locale: value.locale }));
+      settings.update(current => ({ ...current, ...(value.locale ? { locale: value.locale } : {}), ...(value.reducedMotion === undefined ? {} : { reducedMotion: value.reducedMotion }) }));
       return { ok: true, value: snapshot() };
     case 'window':
       if (!window) return { ok: false, code: 'FAILED' };
@@ -165,10 +192,12 @@ app.whenReady().then(async () => {
     onLog: (id, line) => console.log(`[${id}] ${line}`),
   });
   trace('settings');
-  serveInterface(resolve(__dirname, '../renderer'), { development });
+  serveInterface(resolve(__dirname, '../renderer'), { development, lookup: path => routes.get(path) });
+  const icon = app.isPackaged ? join(process.resourcesPath, 'resources/icon.png') : join(app.getAppPath(), 'resources/icon.png');
   window = createWindow({
     preload: join(__dirname, '../preload/index.cjs'),
     title: 'RetroPrism',
+    icon: existsSync(icon) ? icon : undefined,
     development,
     packaged: app.isPackaged,
     testing,
@@ -181,7 +210,6 @@ app.whenReady().then(async () => {
   else await window.loadURL('app://launcher/index.html');
   trace('loaded interface');
 
-  const icon = app.isPackaged ? join(process.resourcesPath, 'resources/icon.png') : join(app.getAppPath(), 'resources/icon.png');
   if (!testing && existsSync(icon)) {
     tray = createTray({
       icon, tooltip: 'RetroPrism',
@@ -197,7 +225,7 @@ app.whenReady().then(async () => {
     });
   }
   trace('tray');
-  await library.refresh();
+  await refresh();
   trace('library');
   publisher.send();
 });
