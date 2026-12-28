@@ -67,6 +67,11 @@ refuses to run without that list.
 
 GNU General Public Licence, version 3 or later. See [LICENSE](LICENSE).
 
+The licence covers the code. The game art in the screenshot above is an unofficial,
+AI-generated recreation of the original Dominion Wars cover. The design, names
+and trademarks belong to their respective owners, and this licence does not
+cover them.
+
 The bundled fonts, Space Grotesk and Space Mono, carry their own SIL Open Font
 Licence, included beside them in
 [packages/core/assets/fonts](packages/core/assets/fonts).
