@@ -143,9 +143,9 @@ design belongs to its owners, and no licence in this repository covers these
 images. The gameplay picture above shows the original game running.
 
 **Software licences.** The launcher's code is under the
-[GNU General Public License, version 3 or later](LICENSE). RetroPrism, the
-separate program inside the AppImage that runs the games, has no published
-licence yet. The AppImage also contains SDL, FFmpeg, Python, cairo, OpenSSL, the
+[GNU General Public License, version 3 or later](LICENSE), and so is
+[RetroPrism](https://github.com/OpenTrek/retroprism), the separate program inside
+the AppImage that runs the games. The AppImage also contains SDL, FFmpeg, Python, cairo, OpenSSL, the
 GNU C Library, Electron and other software under their own licences. Their texts
 are inside the AppImage, in `resources/resources/runtime/licenses` and beside the
 launcher's executable. RetroPrism's
