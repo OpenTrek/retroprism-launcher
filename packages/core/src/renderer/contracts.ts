@@ -10,6 +10,8 @@ export interface HistoryEntry { gameId: GameId; type: Operation['type'] | 'unins
 export interface LibrarySnapshot {
   operationsMode?: 'native' | 'demo';
   localStorageError?: boolean;
+  /** The library has not been read yet: an empty one would be a wrong answer. */
+  loading?: boolean;
   nativeFolder?: NativeFolderInfo;
   locale: Locale; platform: 'Windows' | 'Linux'; connected: boolean;
   games: Game[]; installations: Installation[]; operations: Operation[]; history: HistoryEntry[]; running: GameId[]; authorized: GameId[];

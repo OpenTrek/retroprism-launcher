@@ -5,13 +5,14 @@
   "description": "RetroPrism launcher: point at your own disc and play",
   "license": "GPL-3.0-or-later",
   "main": "out/main/index.js",
+  "desktopName": "retroprism.desktop",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "pnpm build:native && electron-vite build",
     "build:native": "node ../../packages/core/native/build.cjs --output resources/native",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "package:linux": "pnpm build && electron-builder --linux AppImage --x64 --publish never",
+    "package:linux": "node scripts/package-linux.mjs",
     "package:dir": "pnpm build && electron-builder --dir --publish never",
     "test:app": "node tests/app.mjs"
   },

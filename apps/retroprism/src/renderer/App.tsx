@@ -3,6 +3,7 @@ import type { Snapshot } from '../shared/contracts';
 import { version } from '../../package.json';
 import es from './locales/es-419.json';
 import en from './locales/en.json';
+import { Loader, Logo } from './Brand';
 import { useLauncher } from './state';
 
 /** A translated name when this launcher knows it, the runtime's own words otherwise. */
@@ -41,6 +42,6 @@ function GameDetails({ game }: { game: Game }) {
 
 const config: LauncherConfig<Snapshot> = {
   productName: 'RetroPrism', version, texts: { 'es-419': es, en }, bridge: () => window.retroprism,
-  GameActions, GameDetails, manage: { repair: true, uninstall: false },
+  Logo, Loader, GameActions, GameDetails, manage: { repair: true, uninstall: false },
 };
 export function App() { return <LauncherApp config={config} />; }

@@ -8,11 +8,17 @@ files:
 extraResources:
   - from: resources
     to: resources
-asar: true
 linux:
   target: AppImage
   category: Game
   icon: resources/icon.png
+  executableName: retroprism
+  syncDesktopName: true
+  extraResources:
+    # The prepared RetroPrism runtime: runtime/package/build.sh in that repository.
+    - from: ${env.RETROPRISM_PACKAGE}
+      to: resources/runtime
+asar: true
 win:
   target: nsis
   icon: resources/icon.png

@@ -42,9 +42,9 @@ function shown({ id, operation, status, disc }: RuntimeGame): ShownOperation[] {
   }];
 }
 
-export function present({ games, routes, locale, reducedMotion, home, space, history, runtime, storageError }: {
+export function present({ games, routes, locale, reducedMotion, home, space, history, runtime, storageError, loading }: {
   games: RuntimeGame[]; routes: Map<string, string>; locale: Locale; reducedMotion: boolean; home: string; space?: string;
-  history: Snapshot['history']; runtime: Snapshot['runtime']; storageError: boolean;
+  history: Snapshot['history']; runtime: Snapshot['runtime']; storageError: boolean; loading: boolean;
 }): Snapshot {
   const platform = process.platform === 'win32' ? 'Windows' : 'Linux';
   const art = (id: string, kind: string) => routes.has(`/game-art/${id}/${kind}`) ? `/game-art/${id}/${kind}` : PLACEHOLDER;
@@ -61,6 +61,7 @@ export function present({ games, routes, locale, reducedMotion, home, space, his
     authorized: installed.map(game => game.id),
     settings: { folder: home, reducedMotion },
     ...(space ? { nativeFolder: { folder: home, availableBytes: space } } : {}),
+    ...(loading ? { loading } : {}),
     ...(storageError ? { localStorageError: true } : {}),
     details: Object.fromEntries(games.map(({ id, disc, discPath, options, status, viewer, experimental, lastExit }) =>
       [id, { disc, discPath, options, status, viewer, experimental, lastExit }])),

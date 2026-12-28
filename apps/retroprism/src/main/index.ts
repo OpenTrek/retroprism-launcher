@@ -29,14 +29,14 @@ let quitting = false;
 const defaultHome = () => process.env.RETROPRISM_HOME || join(app.getPath('home'), 'RetroPrism');
 const home = () => settings.current().home ?? defaultHome();
 
-let space: string | undefined;
+let space: string | undefined, loading = true;
 let routes = new Map<string, string>();
 function snapshot(): Snapshot {
   const games = library.games();
   return present({
     games, routes, home: home(), space, history: library.history,
     locale: settings.current().locale ?? 'es-419', reducedMotion: settings.current().reducedMotion ?? false,
-    runtime: { path: runtime?.path, ready: !!runtime && !library.problem }, storageError: settings.failed,
+    runtime: { path: runtime?.path, ready: !!runtime && !library.problem }, storageError: settings.failed, loading,
   });
 }
 /** Ask the runtime again, and look at what depends on its answer. */
@@ -44,6 +44,7 @@ async function refresh() {
   await library.refresh();
   routes = artRoutes(library.games(), runtime?.path);
   space = freeSpace(home());
+  loading = false;
 }
 
 const runtime = locateRuntime({ packaged: app.isPackaged, appPath: app.getAppPath(), resourcesPath: process.resourcesPath });

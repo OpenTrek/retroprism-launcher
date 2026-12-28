@@ -4,6 +4,7 @@
  *   RETROPRISM_RUNTIME=/path/to/retroprism node tests/app.mjs [--shot DIR]
  *     --prepare ID          prepare from RETROPRISM_DISC
  *     --prepare ID --expect-refusal   the disc is wrong: check the way back
+ *     --app FILE            test a packaged launcher instead of this build
  *     --play ID             start and close the game and its viewer
  *
  * With no runtime the launcher must still open and say what is missing.
@@ -28,7 +29,9 @@ const report = { result: 'FAIL', steps: [] }, noise = [];
 const step = (name, detail = {}) => report.steps.push({ name, ...detail });
 const check = (truth, message) => { if (!truth) throw new Error(message); };
 const env = { ...process.env, RETROPRISM_DATA_DIR: data, RETROPRISM_HOME: process.env.RETROPRISM_HOME ?? join(data, 'games'), RETROPRISM_E2E: '1' };
-const app = await electron.launch({ args: [resolve('out/main/index.js')], env });
+// With --app the packaged launcher is the one tested, with the runtime it carries.
+const packaged = value('--app');
+const app = await electron.launch(packaged ? { executablePath: resolve(packaged), args: (process.env.RETROPRISM_E2E_ARGS ?? '').split(' ').filter(Boolean), env } : { args: [resolve('out/main/index.js')], env });
 let page;
 const shot = async name => { if (shots) { await page.waitForTimeout(800); await page.screenshot({ path: join(shots, name + '.png') }); } };
 try {
@@ -37,7 +40,7 @@ try {
   page.on('console', m => noise.push(m.text())); page.on('pageerror', e => noise.push(String(e)));
   await page.waitForSelector('.topbar');
   const tab = index => page.locator('.nav button').nth(index).click();
-  if (!process.env.RETROPRISM_RUNTIME) {
+  if (!process.env.RETROPRISM_RUNTIME && !packaged) {
     await page.waitForSelector('.empty');
     check((await page.textContent('.empty p')).includes('RETROPRISM_RUNTIME'), 'The launcher does not say how to find the runtime');
     step('no runtime');
@@ -48,7 +51,7 @@ try {
     const art = await page.locator('.game-card img').evaluateAll(images => Promise.all(images.map(async image => { await image.decode().catch(() => {}); return image.naturalWidth; })));
     check(art.every(Boolean), 'A cover did not load');
     await shot('library');
-    await page.fill('#search', 'legacy'); check(await page.locator('.game-card').count() === 1, 'Search does not filter'); await page.fill('#search', '');
+    await page.fill('#search', 'no such game'); check(await page.locator('.game-card').count() === 0 && await page.locator('.empty').count(), 'Search does not filter'); await page.fill('#search', '');
     await page.locator('.game-card .cover-button').first().click(); await page.waitForSelector('.game-profile .disc-details'); await shot('game'); step('game page');
     await tab(1); await page.waitForSelector('.heading'); await shot('preparations');
   }

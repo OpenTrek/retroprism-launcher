@@ -14,6 +14,8 @@ export interface LauncherConfig<S extends LibrarySnapshot = LibrarySnapshot> {
   texts?: Catalogs;
   /** Who is using the launcher. With a Gate, the library stays behind it until there is someone. */
   identity?: (snapshot: S) => string | null; Gate?: ComponentType;
+  /** The brand in the top bar, and what moves while the library is being read. Without them, the name. */
+  Logo?: ComponentType; Loader?: ComponentType;
   pages?: { id: string; Page: ComponentType<PageProps> }[];
   Tools?: ComponentType<{ open: (page: string) => void }>; Footer?: ComponentType;
   /** Beside a game's buttons, and on its page and its dialog. */

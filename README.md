@@ -30,6 +30,19 @@ package. Without it the launcher opens and says what is missing.
 | `RETROPRISM_HOME` | Where prepared games are kept, unless you choose a folder in the launcher |
 | `RETROPRISM_DATA_DIR` | Where the launcher keeps its own settings |
 
+## Building the AppImage
+
+The AppImage carries a prepared RetroPrism runtime, so whoever opens it needs no
+compiler, Python or 32-bit libraries: only their own disc image and a desktop
+with OpenGL 3.3 and glibc 2.35 or later (Ubuntu 22.04, Debian 12 and newer). It
+includes Dominion Wars.
+
+```bash
+/path/to/retroprism/runtime/package/build.sh /tmp/package   # needs podman or docker
+cd apps/retroprism
+RETROPRISM_PACKAGE=/tmp/package/runtime pnpm package:linux
+```
+
 ## What is in here
 
 | Package | What it holds |
@@ -78,6 +91,5 @@ Licence, included beside them in
 
 ## Status
 
-Early. Dominion Wars can be prepared and played on Linux from this launcher.
-Windows, downloadable game servers and installers are being worked on; see the
-RetroPrism repository for the state of each game.
+Early. Dominion Wars can be prepared and played on Linux. On Windows the
+launcher opens but cannot run a game yet. Downloadable game servers are planned.

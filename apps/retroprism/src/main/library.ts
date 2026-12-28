@@ -60,7 +60,9 @@ export class Library {
   }
 
   private enabled(game: GameId) {
-    return (this.options.settings.current().options[game] ?? []).flatMap(option => ['--option', option]);
+    // A choice made with another runtime may not exist in this one.
+    const offered = this.listed.find(item => item.id === game)?.options ?? [];
+    return (this.options.settings.current().options[game] ?? []).filter(id => offered.some(option => option.id === id)).flatMap(option => ['--option', option]);
   }
 
   /** Ask the runtime what it offers and what is installed. */
