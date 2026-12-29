@@ -1,6 +1,6 @@
 {
   "name": "retroprism-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "RetroPrism launcher: point at your own disc and play",
   "license": "GPL-3.0-or-later",

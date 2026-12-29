@@ -49,13 +49,13 @@ runs the same check and changes nothing in your image.
 
 ## First steps
 
-1. Download `RetroPrism-0.1.0-linux-x86_64.AppImage` from
+1. Download `RetroPrism-0.2.0-linux-x86_64.AppImage` from
    [Releases](https://github.com/OpenTrek/retroprism-launcher/releases).
 2. Allow it to run: right-click → **Properties → Permissions → Allow executing
    as a program**, or in a terminal:
    ```bash
-   chmod +x RetroPrism-0.1.0-linux-x86_64.AppImage
-   ./RetroPrism-0.1.0-linux-x86_64.AppImage
+   chmod +x RetroPrism-0.2.0-linux-x86_64.AppImage
+   ./RetroPrism-0.2.0-linux-x86_64.AppImage
    ```
 3. Select **Install from your disc** and choose your `.bin`.
 4. When the check finishes, select **Play**.
@@ -102,6 +102,8 @@ Dominion Wars comes with the launcher. **Catalog** shows the other games RetroPr
 can run: press **Look for games**, then **Add** on the one you own. The launcher
 downloads what that game needs, checks it and puts it in your library. No game
 is included in a download either: you still need your own disc.
+
+![The catalog, with Dominion Wars already in the library](docs/catalog.webp)
 
 The catalog remembers what it last saw, so it opens without a connection. When a
 game has a newer version, **Update** brings it without a new launcher.
