@@ -3,9 +3,10 @@ import { existsSync, readdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { createTray, createWindow, privilegedSchemes, serveCommands, serveInterface, StatePublisher } from '@retroprism/launcher-core';
 import { commandSchemas, type Command, type GameId, type Locale, type Reply, type Snapshot } from '../shared/contracts';
+import { Catalog } from './catalog';
 import { Library } from './library';
-import { artRoutes, freeSpace, present } from './present';
-import { locateRuntime, RuntimeError } from './runtime';
+import { artRoutes, freeSpace, present, presentCatalog } from './present';
+import { locateRuntime, networkEnvironment, RuntimeError } from './runtime';
 import { SettingsStore } from './settings';
 
 privilegedSchemes();
@@ -20,6 +21,7 @@ if (!testing && !app.requestSingleInstanceLock()) app.quit();
 
 let window: BrowserWindow | undefined;
 let library: Library;
+let catalog: Catalog;
 let settings: SettingsStore;
 let publisher: StatePublisher<Snapshot>;
 let tray: ReturnType<typeof createTray> | undefined;
@@ -36,7 +38,7 @@ let routes = new Map<string, string>();
 function snapshot(): Snapshot {
   const games = library.games();
   return present({
-    games, routes, home: home(), space, history: library.history,
+    games, routes, catalog: catalog.state(), home: home(), space, history: library.history,
     locale: currentLocale(), reducedMotion: settings.current().reducedMotion ?? false,
     runtime: { path: runtime?.path, ready: !!runtime && !library.problem }, storageError: settings.failed, loading,
   });
@@ -48,10 +50,13 @@ function gamesFolder(chosen: string) {
   return !inside.length || ours ? chosen : join(chosen, 'RetroPrism');
 }
 
+/** Which pictures the interface may ask for now. */
+function draw() { routes = artRoutes(library.games(), catalog.entries(), home()); }
+
 /** Ask the runtime again, and look at what depends on its answer. */
 async function refresh() {
-  await library.refresh();
-  routes = artRoutes(library.games(), runtime?.path);
+  await Promise.all([library.refresh(), catalog.load()]);
+  draw();
   space = freeSpace(home());
   loading = false;
 }
@@ -165,9 +170,22 @@ async function handle(command: Command, payload: Record<string, never>): Promise
     case 'folderSpace':
       space = freeSpace(home());
       return { ok: true, value: snapshot() };
+    case 'catalog':
+      return { ok: true, value: presentCatalog(catalog.entries(), routes, currentLocale()) };
+    case 'refreshCatalog':
+    case 'addGame':
+    case 'removeGame':
+      if (!runtime) return { ok: false, code: 'RUNTIME_UNAVAILABLE' };
+      if (catalog.working(value.gameId) || command !== 'refreshCatalog' && library.busy(value.gameId)) return { ok: false, code: 'BUSY' };
+      // The work continues in the background; progress and failures arrive as published state.
+      (command === 'refreshCatalog' ? catalog.refresh() : catalog.change(command === 'addGame' ? 'install' : 'remove', value.gameId)).catch(() => undefined);
+      return { ok: true, value: snapshot() };
+    case 'cancelAdd':
+      catalog.cancel(value.gameId);
+      return { ok: true, value: snapshot() };
     case 'selectFolder': {
       if (!window) return { ok: false, code: 'FAILED' };
-      if (library.games().some(item => item.running || item.operation)) return { ok: false, code: 'BUSY' };
+      if (catalog.busy || library.games().some(item => item.running || item.operation)) return { ok: false, code: 'BUSY' };
       const answer = await dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'] });
       if (answer.canceled || answer.filePaths.length !== 1) return { ok: true, value: snapshot() };
       settings.update(current => ({ ...current, home: gamesFolder(answer.filePaths[0]) }));
@@ -198,6 +216,13 @@ app.whenReady().then(async () => {
     runtime, supervisor: supervisor(), settings, home,
     // Tests need a session they can watch without a window taking the screen.
     extra: () => ({ RETROPRISM_LANG: currentLocale() === 'en' ? 'en' : 'es', ...(testing ? sessionExtras() : {}) }),
+    onChange: () => publisher.send(),
+    onLog: (id, line) => console.log(`[${id}] ${line}`),
+  });
+  catalog = new Catalog({
+    runtime, home, environment: networkEnvironment,
+    onGames: () => library.refresh(),
+    onList: draw,
     onChange: () => publisher.send(),
     onLog: (id, line) => console.log(`[${id}] ${line}`),
   });
@@ -247,6 +272,7 @@ app.on('before-quit', event => {
   if (library && !closing) {
     closing = true;
     event.preventDefault();
+    catalog?.shutdown();
     void library.shutdown().finally(() => app.quit());
   }
 });

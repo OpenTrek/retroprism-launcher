@@ -14,7 +14,8 @@
     "test": "vitest run",
     "package:linux": "node scripts/package-linux.mjs",
     "package:dir": "pnpm build && electron-builder --dir --publish never",
-    "test:app": "node tests/app.mjs"
+    "test:app": "node tests/app.mjs",
+    "test:catalog": "node tests/catalog.mjs"
   },
   "dependencies": {
     "@retroprism/launcher-core": "workspace:*",

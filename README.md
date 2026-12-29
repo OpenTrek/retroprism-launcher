@@ -26,7 +26,8 @@ renderer. No account, no store, no Wine.
 | **Disk** | About 500 MB for the launcher and the game, plus about 1.7 GB if you turn on every HD effect |
 
 Python, compilers and 32-bit libraries are **not** needed: the AppImage carries
-what it uses. Preparing and playing work without an internet connection.
+what it uses. Preparing and playing work without an internet connection. Only the
+[catalog](#adding-games) uses one, when you ask.
 
 We tested this preview on Linux Mint 22.3 with an NVIDIA GTX 1070, and on a
 clean Ubuntu 24.04 with software rendering. Other systems in the table should
@@ -95,15 +96,26 @@ Each game has its own page, with these options:
 
 ![Language, folder and appearance settings](docs/settings.webp)
 
+## Adding games
+
+Dominion Wars comes with the launcher. **Catalog** shows the other games RetroPrism
+can run: press **Look for games**, then **Add** on the one you own. The launcher
+downloads what that game needs, checks it and puts it in your library. No game
+is included in a download either: you still need your own disc.
+
+The catalog remembers what it last saw, so it opens without a connection. When a
+game has a newer version, **Update** brings it without a new launcher.
+**Remove** takes a game you added out of the library and keeps your saves.
+
 ## Known limits
 
 - This is a preview. The first mission has been tested. The full campaign has not.
 - Multiplayer and video playback are not available.
-- Dominion Wars is the only game included. *Star Trek: Legacy* is experimental
-  and still has to be built from [RetroPrism](https://github.com/OpenTrek/retroprism).
+- Dominion Wars is the only game ready for the catalog so far. *Star Trek: Legacy* is
+  experimental and still has to be built from [its source](https://github.com/OpenTrek/retroprism-games).
 - On Windows the launcher can be built, but it cannot run a game yet.
-- There are no automatic updates. To update, download the new AppImage. Your
-  games and saves stay where they are.
+- Nothing updates by itself. Games update from the catalog. To update the launcher,
+  download the new AppImage. Your games and saves stay where they are.
 
 ### If something goes wrong
 
@@ -147,14 +159,16 @@ images. The gameplay picture above shows the original game running.
 [RetroPrism](https://github.com/OpenTrek/retroprism), the separate program inside
 the AppImage that runs the games. The AppImage also contains SDL, FFmpeg, Python, cairo, OpenSSL, the
 GNU C Library, Electron and other software under their own licences. Their texts
-are inside the AppImage, in `resources/resources/runtime/licenses` and beside the
-launcher's executable. RetroPrism's
+are inside the AppImage, in `resources/resources/runtime/licenses`, in the `licenses`
+folder of each game and beside the launcher's executable. RetroPrism's
 [package recipe](https://github.com/OpenTrek/retroprism/tree/main/runtime/package)
 names the version and source of each bundled component. The Space Grotesk and
 Space Mono fonts are under the SIL Open Font License.
 
-**Privacy.** There are no accounts, telemetry or advertising. The launcher sends
-nothing about you or your games.
+**Privacy.** There are no accounts, telemetry or advertising, and the launcher sends
+nothing about you or your discs. It connects only when you check the catalog or add a
+game. Those downloads come from GitHub, which sees your IP address and which files
+were asked for, as with any download.
 
 **No warranty.** The software is provided as is, without warranty of any kind, to
 the extent the law allows. Keep copies of saves you care about.
@@ -170,7 +184,8 @@ This section describes the project. It is not legal advice.
 ### Running it from source
 
 You need Node 22, pnpm 10, a C++17 compiler and CMake, plus a checkout of
-RetroPrism beside this one.
+RetroPrism beside this one and another of
+[retroprism-games](https://github.com/OpenTrek/retroprism-games) beside that.
 
 ```bash
 pnpm install
@@ -186,17 +201,21 @@ package. Without it the launcher opens and says what is missing.
 | --- | --- |
 | `RETROPRISM_RUNTIME` | Where the game profiles and their binaries live |
 | `RETROPRISM_HOME` | Where prepared games are kept, unless you choose a folder in the launcher |
+| `RETROPRISM_GAMES` | More folders with games, separated by `:` |
+| `RETROPRISM_INDEX` | Another catalog, for tests |
 | `RETROPRISM_DATA_DIR` | Where the launcher keeps its own settings |
 
 ### Building the AppImage
 
 The AppImage carries a prepared RetroPrism runtime, so whoever opens it needs no
 compiler, Python or 32-bit libraries: only their own disc image and a desktop
-with OpenGL 3.3 and glibc 2.35 or later (Ubuntu 22.04, Debian 12 and newer). It
-includes Dominion Wars.
+with OpenGL 3.3 and glibc 2.35 or later (Ubuntu 22.04, Debian 12 and newer). The
+games inside it are the packages given to `build.sh`.
 
 ```bash
-/path/to/retroprism/runtime/package/build.sh /tmp/package   # needs podman or docker
+# Both need podman or docker.
+/path/to/retroprism-games/package.sh /tmp/games dominion-wars
+/path/to/retroprism/runtime/package/build.sh /tmp/package /tmp/games/*.tar.xz
 cd apps/retroprism
 RETROPRISM_PACKAGE=/tmp/package/runtime pnpm package:linux
 ```
@@ -211,8 +230,8 @@ RETROPRISM_PACKAGE=/tmp/package/runtime pnpm package:linux
 The interface exists once. A launcher passes `LauncherApp` a configuration with
 its name, its bridge and the wording it changes, and can add pages, a sign-in
 gate, tools and details for each game. The core knows nothing about accounts,
-discs or servers. Covers and titles come from each game's profile, so a new game
-needs no launcher release.
+discs or servers. Covers, titles and every other text about a game come from its profile, so
+a new game needs no launcher release.
 
 The launcher talks to RetroPrism through one command, `runtime/cli.py`, which
 answers with JSON. It never reaches inside a game's installation, and a game
@@ -225,6 +244,7 @@ profile keeps its own logic. The contract is described in RetroPrism's
 pnpm -r test            # unit tests for both packages
 pnpm leaks              # refuse anything that belongs to a private product
 pnpm --filter retroprism-desktop test:app   # start the real launcher and read its library
+pnpm --filter retroprism-desktop test:catalog   # add, update and remove a game, from this computer
 ```
 
 `pnpm leaks` is part of publishing. Some of this code grew up in a closed

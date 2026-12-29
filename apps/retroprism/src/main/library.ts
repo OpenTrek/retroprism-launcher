@@ -2,14 +2,14 @@ import { existsSync, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { startNativeGame, type NativeGame } from '@retroprism/launcher-core';
 import type { HistoryEntry } from '@retroprism/launcher-core/renderer';
-import type { RuntimeGame, GameId, GameOption, GameStatus, Operation, Stage } from '../shared/contracts';
-import { run, RuntimeError, type Answer, type RuntimeLocation } from './runtime';
+import type { RuntimeGame, GameId, GameOption, GameStatus, Operation, Stage, Translations } from '../shared/contracts';
+import { run, RuntimeError, runtimeEnvironment, type Answer, type RuntimeLocation } from './runtime';
 import type { SettingsStore } from './settings';
 
 interface Listed {
-  id: GameId; name: string; title?: string; series?: string; edition: string; experimental: boolean; viewer: boolean;
+  id: GameId; name: string; version: string; directory: string; about?: string; translations?: Translations; title?: string; series?: string; edition: string; experimental: boolean; viewer: boolean;
   dump: { extensions: string[]; hint: string; bytes?: number };
-  options: { id: string; summary: string; requires?: string }[];
+  options: { id: string; name?: string; summary: string; requires?: string }[];
   art?: { cover?: string; backdrop?: string };
 }
 
@@ -47,7 +47,7 @@ export class Library {
       const chosen = settings.options[game.id] ?? [];
       const options: GameOption[] = game.options.map(option => ({ ...option, enabled: chosen.includes(option.id) }));
       return {
-        id: game.id, name: game.name, title: game.title, series: game.series, art: game.art ?? {}, edition: game.edition, experimental: game.experimental, viewer: game.viewer,
+        id: game.id, moduleVersion: game.version, directory: game.directory, about: game.about, translations: game.translations, name: game.name, title: game.title, series: game.series, art: game.art ?? {}, edition: game.edition, experimental: game.experimental, viewer: game.viewer,
         disc: game.dump, options,
         status: this.status.get(game.id) ?? { installed: false, playable: false, needsDump: true, keepsRelease: false, saves: 0, missing: [], update: { available: false } },
         discPath: settings.discs[game.id],
@@ -77,7 +77,9 @@ export class Library {
       this.problem = error instanceof RuntimeError ? error.code : 'FAILED';
       return;
     }
-    await Promise.all(this.listed.map(async game => {
+    const present = new Set(this.listed.map(game => game.id));
+    for (const known of [this.status, this.folders, this.failures]) for (const id of known.keys()) if (!present.has(id)) known.delete(id);
+    await each(this.listed, 6, async game => {
       try {
         const [answer] = await run(runtime, ['status', '--game', game.id], { home: this.options.home() });
         if (typeof answer.home === 'string') this.folders.set(game.id, answer.home);
@@ -88,7 +90,7 @@ export class Library {
           update: (answer.update as { available: boolean; reason?: string }) ?? { available: false },
         });
       } catch { this.status.delete(game.id); }
-    }));
+    });
     this.options.onChange();
   }
 
@@ -168,7 +170,7 @@ export class Library {
     catch { throw new RuntimeError('RUNTIME_UNAVAILABLE', `No game supervisor at ${this.options.supervisor}`); }
     const argv = [join(runtime.path, 'runtime', 'cli.py'), what, '--game', game, ...this.enabled(game)];
     const session = startNativeGame(this.options.supervisor, python, runtime.path, argv, this.options.home(),
-      { RETROPRISM_HOME: this.options.home(), PYTHONDONTWRITEBYTECODE: '1', ...this.options.extra?.() });
+      { ...runtimeEnvironment(this.options.home()), ...this.options.extra?.() });
     this.failures.delete(game);
     this.sessions.set(game, session);
     this.options.onChange();
@@ -207,6 +209,14 @@ export class Library {
     await Promise.all([...this.sessions.values()].map(session => session.stop().catch(() => undefined)));
     this.sessions.clear();
   }
+}
+
+/** Do the same for every item, a few at a time: each one is a program that starts. */
+async function each<T>(items: T[], limit: number, work: (item: T) => Promise<void>) {
+  const left = [...items];
+  await Promise.all(Array.from({ length: Math.min(limit, left.length) }, async () => {
+    for (let item = left.shift(); item !== undefined; item = left.shift()) await work(item);
+  }));
 }
 
 /** An absolute path for a command, because the supervisor never uses a shell. */

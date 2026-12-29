@@ -8,6 +8,21 @@
 .disc-options .checkbox{margin:0;align-items:flex-start}
 .disc-options strong{display:block;color:var(--text)}
 
+/* The catalog. Entries out of sight are not laid out, so a long one stays quick. */
+.catalog-tools{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
+.catalog-tools .search{width:min(360px,60%)}
+.catalog-list{display:grid;gap:14px}
+.catalog-entry{display:grid;grid-template-columns:84px minmax(0,1fr) 150px;gap:22px;align-items:center;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);content-visibility:auto;contain-intrinsic-size:auto 156px}
+.catalog-entry img{width:84px;height:116px;object-fit:contain;background:#070c12;border-radius:6px}
+.catalog-entry h3{font-size:17px;margin:2px 0 8px}
+.catalog-entry p{margin-bottom:10px;max-width:70ch}
+.catalog-entry .error-message{color:var(--error);font-size:12px;margin:10px 0 0}
+.catalog-entry .status em{margin-left:10px;font-style:normal;color:var(--warning)}
+.catalog-entry .progress-meter{margin-top:10px}
+.catalog-entry .actions{flex-direction:column;align-items:stretch;margin:0}
+.catalog .empty .btn svg{width:18px;height:18px;margin:0;color:inherit}
+.catalog .empty p{max-width:62ch;margin-inline:auto}
+
 /* The brand. At rest every part shows, which is also what reduced motion gets. */
 .logo{display:block;height:38px;width:auto;fill:revert-layer;stroke:none;stroke-width:initial}
 .loader{width:min(420px,60vw);height:auto;fill:revert-layer;stroke:none}
