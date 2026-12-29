@@ -59,11 +59,12 @@ try {
     await page.fill('#search', 'no such game'); check(await page.locator('.game-card').count() === 0 && await page.locator('.empty').count(), 'Search does not filter'); await page.fill('#search', '');
     await page.locator('.game-card .cover-button').first().click(); await page.waitForSelector('.game-profile .disc-details'); await shot('game'); step('game page');
     await tab(1); await page.waitForSelector('.heading'); await shot('preparations');
+    await tab(2); await page.waitForSelector('.catalog [data-action=refresh-catalog]'); await shot('catalog'); step('catalog, without using the network');
   }
   const policy = await page.evaluate(async () => (await fetch('/index.html')).headers.get('content-security-policy'));
   check(policy?.includes("default-src 'self'") && !policy.includes("script-src 'self' 'unsafe-inline'"), `Unsafe policy: ${policy}`);
   check(await page.evaluate(async () => (await fetch('/game-art/../../../etc/passwd')).status) !== 200, 'A path outside the interface was served');
-  await tab(2); await page.selectOption('#settings-language', 'en');
+  await tab(3); await page.selectOption('#settings-language', 'en');
   await page.waitForFunction(() => document.querySelector('.nav button').textContent === 'Library'); await shot('settings');
   await page.selectOption('#settings-language', 'es-419'); step('language and policy'); await tab(0);
 

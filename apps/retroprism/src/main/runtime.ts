@@ -15,6 +15,7 @@ export class RuntimeError extends Error {
 const CODES: Record<number, string> = {
   2: 'INVALID_REQUEST', 3: 'NOT_FOUND', 4: 'NOT_PREPARED', 5: 'LAUNCH_FAILED',
   10: 'NO_DISC', 11: 'WRONG_DISC', 12: 'MISSING_DEPENDENCY', 13: 'NO_DISC', 14: 'FAILED',
+  15: 'OFFLINE', 16: 'INTEGRITY', 17: 'IN_USE',
 };
 
 export interface RuntimeLocation { path: string; python: string; }
@@ -39,9 +40,22 @@ export function locateRuntime({ packaged, appPath, resourcesPath }: { packaged: 
   return undefined;
 }
 
+/** What every game command is told, and a game session too, so both see the same games. */
+export function runtimeEnvironment(home: string): Record<string, string> {
+  const games = process.env.RETROPRISM_GAMES;
+  return { RETROPRISM_HOME: home, PYTHONDONTWRITEBYTECODE: '1', ...(games ? { RETROPRISM_GAMES: games } : {}) };
+}
+
+/** How this network is reached. Only the catalog has any use for it. */
+export function networkEnvironment() {
+  const names = ['HTTPS_PROXY', 'https_proxy', 'NO_PROXY', 'no_proxy', 'SSL_CERT_FILE', 'SSL_CERT_DIR', 'RETROPRISM_INDEX'];
+  return Object.fromEntries(names.flatMap(name => process.env[name] ? [[name, process.env[name]!]] : []));
+}
+
 export interface RunOptions {
   /** Where prepared games are kept. */
   home: string;
+  environment?: Record<string, string>;
   onAnswer?: (answer: Answer) => void;
   onLog?: (line: string) => void;
   signal?: AbortSignal;
@@ -56,7 +70,7 @@ export function run(runtime: RuntimeLocation, argv: string[], options: RunOption
   const child = spawn(runtime.python, [join(runtime.path, 'runtime', 'cli.py'), ...argv], {
     cwd: runtime.path, shell: false, windowsHide: true,
     // Only what the runtime needs: this process may hold things a game command has no business seeing.
-    env: hostEnvironment({ RETROPRISM_HOME: options.home, PYTHONDONTWRITEBYTECODE: '1' }),
+    env: hostEnvironment({ ...runtimeEnvironment(options.home), ...options.environment }),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   return collect(child, answers, options);
